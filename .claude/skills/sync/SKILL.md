@@ -5,7 +5,7 @@ argument-hint: "[--dry-run]"
 ---
 # /sync: one command for everyone
 
-Input: `$ARGUMENTS`.
+Input: `$ARGUMENTS` (if this shows a placeholder word instead of real text, use what the user wrote after the command).
 
 Any role can run it: BA/PO, Dev or QA. Talk to the user in the language they write in, in plain words: they may not be a developer. Requires `.jelt-sl/config.json`.
 `J` = `node <jelt-sl skill>/scripts/jelt.mjs`, `JI` = `node <jelt-sl skill>/scripts/jira.mjs`.

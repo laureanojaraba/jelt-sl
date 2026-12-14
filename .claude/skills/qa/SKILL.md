@@ -5,7 +5,7 @@ argument-hint: "[plan|test|bug|approve|reject] [ID] [text]"
 ---
 # /qa: Quality Assurance
 
-Input: `$ARGUMENTS`. The first word is the subcommand; the rest are its arguments.
+Input: `$ARGUMENTS` (if this shows a placeholder word instead of real text, use what the user wrote after the command). The first word is the subcommand; the rest are its arguments.
 
 A role view on top of `jelt-sl`: it uses its scripts, phases (`references/phases.md`) and orchestration (`references/orchestration.md`). Requires `.jelt-sl/config.json`. Talk to the user in the language they write in.
 `J` = `node <jelt-sl skill>/scripts/jelt.mjs`, `JI` = `node <jelt-sl skill>/scripts/jira.mjs`.

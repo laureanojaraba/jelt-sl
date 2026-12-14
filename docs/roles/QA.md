@@ -28,7 +28,7 @@ AC1 — Discount applied
 
 ## What you need
 
-- **Claude Code** (VS Code extension or the Claude app).
+- **Claude Code** (VS Code extension or the Claude app), or **GitHub Copilot** in Agent mode: the commands are the same.
 - **The project on your computer.** Usually that means read access to the repository (GitHub, GitLab…). Ask a developer to give you access and help you open it the first time.
 - **A way to run the app.** A developer sets it up once. The commands are in the project's `CLAUDE.md` file, and Claude uses them for you.
 
@@ -38,7 +38,7 @@ No repository access? See [Working without GitHub](#working-without-github) belo
 
 ## Your day-to-day
 
-Open the project and type in the Claude chat:
+Open the project and type in the chat (Claude, or Copilot in Agent mode):
 
 | You type | What happens |
 |---|---|

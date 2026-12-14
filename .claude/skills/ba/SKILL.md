@@ -5,7 +5,7 @@ argument-hint: "[new|stories|review|approve|reject|change|sync|status] [ID] [tex
 ---
 # /ba: Business Analyst / Product Owner
 
-Input: `$ARGUMENTS`. The first word is the subcommand; the rest are its arguments.
+Input: `$ARGUMENTS` (if this shows a placeholder word instead of real text, use what the user wrote after the command). The first word is the subcommand; the rest are its arguments.
 
 This skill is a **role view** on top of `jelt-sl`: it uses its scripts, templates, phases (`references/phases.md`) and orchestration rules (`references/orchestration.md`). First, check that `.jelt-sl/config.json` exists; if not, offer `/jelt-sl init` (or `/jelt-sl audit` in an existing repo). Talk to the user in the language they write in.
 `J` = `node <jelt-sl skill>/scripts/jelt.mjs`, `JI` = `node <jelt-sl skill>/scripts/jira.mjs`.

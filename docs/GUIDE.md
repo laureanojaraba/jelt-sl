@@ -33,7 +33,7 @@ It works with projects in **any language** (PHP, Python, JavaScript/TypeScript, 
 
 | You need | How to check |
 |---|---|
-| **Claude Code** (VS Code extension or terminal) | Type `/` in the Claude chat and you'll see the command list |
+| **Claude Code** (VS Code extension or terminal), **or GitHub Copilot** in Agent mode (see [Using GitHub Copilot](#using-github-copilot)) | Type `/` in the chat and you'll see the command list |
 | **Node.js 18 or later**, on your machine only (your project doesn't need it) | `node --version` → `v18` or higher. If missing: [nodejs.org](https://nodejs.org) |
 | **Git** (recommended) | `git --version` |
 | **Jira Cloud** (optional) | See [section 6](#6-jira-optional) |
@@ -62,9 +62,32 @@ powershell -ExecutionPolicy Bypass -File jelt-sl\install.ps1 C:\path\to\your-pro
 
 **B. For you, in all your projects:** same, but pass `--user` instead of a path. It installs into your personal `~/.claude/` folder.
 
-**C. By hand:** copy the kit's `.claude/` folder to your project root, and `templates/CLAUDE.md` to the root as `CLAUDE.md`.
+**C. By hand:** copy the kit's `.claude/` folder to your project root, and `templates/CLAUDE.md` to the root as `CLAUDE.md`. (For Copilot, use the installer: it adapts the paths.)
 
 Then **restart Claude Code** (close and reopen VS Code) so it picks up the new commands.
+
+### Using GitHub Copilot
+
+The kit also works with **GitHub Copilot** in **Agent mode**: the same commands (`/ba`, `/dev`, `/qa`, `/sync`…), the same files and the same Jira flow. Choose the install that matches your team:
+
+| Your team uses | Install with | What it installs |
+|---|---|---|
+| Claude Code only | *(default)* | `.claude/skills`, `.claude/agents`, `CLAUDE.md` |
+| Copilot only | `--for copilot` (Windows: `-For copilot`) | `.github/skills`, `.github/agents`, `AGENTS.md` |
+| Both (mixed team) | `--for all` (Windows: `-For all`) | The Claude layout. Copilot in VS Code reads it too, so nothing is duplicated |
+
+```bash
+bash jelt-sl/install.sh /path/to/your-project --for copilot
+```
+
+Then reload VS Code, open Copilot Chat, switch to **Agent** mode and type `/jelt-sl init`.
+
+Good to know:
+- **Skills must be enabled for Copilot.** Support depends on your Copilot version and your company's Copilot policies. If `/ba` doesn't show up when you type `/`, update VS Code and the Copilot extension, or ask your Copilot admin.
+- **Agent mode only.** In Ask or Edit mode Copilot can't run the kit's scripts.
+- **Mixed team with Copilot outside VS Code** (Copilot on GitHub.com, CLI, JetBrains): those read `.github/skills` and `AGENTS.md`. Use `--for copilot` there, or ask Claude to set up both.
+- **Slower, same result.** Claude Code runs the helper agents (planner, implementer…) in parallel. Copilot does the same work one step at a time, or through its own subagents where available.
+- **Not tested on Copilot by the kit author yet.** If something doesn't work, report it with your Copilot version.
 
 ## 4. Enable it in a project
 

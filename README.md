@@ -33,7 +33,7 @@ On Windows, use `install.ps1` (see the [guide](docs/GUIDE.md#3-install)). Then, 
 /jelt-sl init
 ```
 
-**Requirements:** Claude Code and Node.js 18+ on your machine. Your project doesn't need Node: it's only for the skill's scripts.
+**Requirements:** Claude Code (or **GitHub Copilot** in Agent mode, with `--for copilot`: see [Using GitHub Copilot](docs/GUIDE.md#using-github-copilot)) and Node.js 18+ on your machine. Your project doesn't need Node: it's only for the skill's scripts.
 
 ## What's included
 

@@ -4,9 +4,9 @@ You decide **what** gets built and **why**. You don't need to write code, and yo
 
 There are two ways to work. Pick the one that fits you:
 
-| | Option A: Jira only | Option B: with Claude Code |
+| | Option A: Jira only | Option B: with Claude Code or Copilot |
 |---|---|---|
-| You need | A Jira account in the project | Claude Code and access to the project folder |
+| You need | A Jira account in the project | Claude Code (or GitHub Copilot in Agent mode) and access to the project folder |
 | You write stories | By hand in Jira | Claude writes them with you, from a conversation |
 | Good for | BAs who already live in Jira | BAs who want help writing requirements |
 
@@ -102,9 +102,9 @@ The comments appear when the sync runs: every hour if your team set up the autom
 
 ---
 
-## Option B: with Claude Code
+## Option B: with Claude Code or Copilot
 
-Open the project in VS Code (or the Claude app) and type in the chat:
+Open the project in VS Code (or the Claude app) and type in the chat. With GitHub Copilot, use Copilot Chat in **Agent** mode: the commands are the same.
 
 | You type | What happens |
 |---|---|

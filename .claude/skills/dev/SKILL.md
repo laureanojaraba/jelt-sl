@@ -5,7 +5,7 @@ argument-hint: "[plan|build|fix|deliver|quick] [ID] [area] | quick \"<descriptio
 ---
 # /dev: Developer
 
-Input: `$ARGUMENTS`. The first word is the subcommand; the rest are its arguments.
+Input: `$ARGUMENTS` (if this shows a placeholder word instead of real text, use what the user wrote after the command). The first word is the subcommand; the rest are its arguments.
 
 A role view on top of `jelt-sl`: it uses its scripts, phases (`references/phases.md`) and orchestration (`references/orchestration.md`, templates §3). Requires `.jelt-sl/config.json`. Talk to the user in the language they write in.
 `J` = `node <jelt-sl skill>/scripts/jelt.mjs`, `JI` = `node <jelt-sl skill>/scripts/jira.mjs`.

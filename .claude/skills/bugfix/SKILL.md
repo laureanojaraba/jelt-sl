@@ -5,7 +5,7 @@ argument-hint: "<bug description, error or steps to reproduce>"
 ---
 # Bugfix
 
-Reported bug: $ARGUMENTS
+Reported bug: $ARGUMENTS (if this shows a placeholder word instead of real text, use what the user wrote after the command)
 
 Talk to the user in the language they write in.
 

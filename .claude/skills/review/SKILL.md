@@ -5,7 +5,7 @@ argument-hint: "[base branch, default main]"
 ---
 # Review
 
-Scope: $ARGUMENTS (if empty: uncommitted changes; if a branch: `git diff <branch>...HEAD`)
+Scope: $ARGUMENTS (if this shows a placeholder word instead of real text, use what the user wrote after the command) (if empty: uncommitted changes; if a branch: `git diff <branch>...HEAD`)
 
 Talk to the user in the language they write in.
 

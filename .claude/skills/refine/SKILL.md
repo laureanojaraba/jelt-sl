@@ -5,7 +5,7 @@ argument-hint: "<request in plain language>"
 ---
 # Refine a request
 
-Original request: $ARGUMENTS
+Original request: $ARGUMENTS (if this shows a placeholder word instead of real text, use what the user wrote after the command)
 
 Talk to the user in the language they write in.
 

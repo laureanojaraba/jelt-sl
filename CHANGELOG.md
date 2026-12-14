@@ -2,6 +2,10 @@
 
 ## 1.1.0
 
+### GitHub Copilot support
+- `install.sh --for claude|copilot|all` (`install.ps1 -For …`). `copilot` installs into `.github/skills`, `.github/agents/*.agent.md` and `AGENTS.md`, with the paths and the context file adapted. `all` keeps the Claude layout, which Copilot in VS Code also reads.
+- Skills no longer depend on the tool filling in the arguments placeholder: if it doesn't, they use what the user wrote after the command.
+
 ### Small changes without a story: `/dev quick`
 - `/dev quick "<description>"` for refactors, tech debt, dependency updates, config and minor internal fixes. It skips the BA but keeps unit tests, code review and a light record (`TASK-001`, new `task` type, `jelt/tasks/`).
 - A scope check comes first: anything that changes what the user sees or a story's AC is sent to the BA as a story, CR or bug instead (unless the user insists, which is recorded).

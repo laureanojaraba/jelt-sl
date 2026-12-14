@@ -5,7 +5,7 @@ argument-hint: "<feature description>"
 ---
 # Feature: full process
 
-Request: $ARGUMENTS
+Request: $ARGUMENTS (if this shows a placeholder word instead of real text, use what the user wrote after the command)
 
 Talk to the user in the language they write in.
 
