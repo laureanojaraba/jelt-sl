@@ -105,7 +105,7 @@ QA statuses also get labels: `qa-review` while the story is `verifying`, and `qa
 2. `jira.mjs import --only-label jelt-new --no-label`: brings in the issues the BA labeled `jelt-new` as drafts. `--no-label` because the IDs are only final once the PR is merged; the next `push` adds the `jelt-sl` labels.
 3. If anything changed, it commits to the `jelt-sl/jira-sync` branch and opens or updates a PR.
 
-Both commands are idempotent until a developer acts: send-backs stay in the inbox until `ack`, new CRs until a local CR has their key. When a merged PR brings `jira-inbox.md`, run `ba-sync` as usual: `pull` returns the same items as JSON and the next scheduled run removes the file.
+Both commands are idempotent until a developer acts: send-backs stay in the inbox until `ack`, new CRs until a local CR has their key. When a merged PR brings `jira-inbox.md`, run `/sync` as usual: `pull` returns the same items as JSON and the next scheduled run removes the file.
 
 ## 5. Common errors
 

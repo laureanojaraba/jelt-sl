@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // jelt-sl <-> Jira Cloud sync (REST v2/v3, no dependencies).
-//   check | push [IDs...] [--all] [--review] [--columns] | pull [--inbox <file>] | import [--jql "<JQL>"] [--only-label <label>] [--dry-run] [--no-label]
+//   check | sync [--json] | push [IDs...] [--all] [--review] [--columns] | pull [--inbox <file>] | import [--jql "<JQL>"] [--only-label <label>] [--dry-run] [--no-label]
 //   ack <KEY> --cr <CR-xxx> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,8 +40,8 @@ const email = process.env.JIRA_EMAIL;
 const token = process.env.JIRA_API_TOKEN;
 const L = cfg.jira.labels;
 
-const commands = { check, push, pull, import: importIssues, ack, transition, comment };
-if (!commands[cmd]) die('Usage: node jira.mjs check | push [IDs...] [--all] [--review] [--columns] | pull [--inbox <file>] | import [--jql "<JQL>"] [--only-label <label>] [--dry-run] [--no-label] | ack <KEY> --cr <CR> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"');
+const commands = { check, sync, push, pull, import: importIssues, ack, transition, comment };
+if (!commands[cmd]) die('Usage: node jira.mjs check | sync [--json] | push [IDs...] [--all] [--review] [--columns] | pull [--inbox <file>] | import [--jql "<JQL>"] [--only-label <label>] [--dry-run] [--no-label] | ack <KEY> --cr <CR> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"');
 if (!baseUrl || !email || !token) die('missing JIRA_BASE_URL / JIRA_EMAIL / JIRA_API_TOKEN (in the environment or in .jelt-sl/.env)');
 if (cmd !== 'check' && !cfg.jira.projectKey) die('missing jira.projectKey in .jelt-sl/config.json');
 
@@ -134,7 +134,9 @@ async function syncColumn(a) {
   return ` · column: ${current} → ${t.to?.name || target}`;
 }
 
-async function push() {
+async function push(opts = {}) {
+  const lines = [];
+  const log = (line) => { lines.push(line); if (!opts.quiet) console.log(line); };
   let targets = listArtifacts(root, cfg).filter((a) => SYNCABLE.includes(a.type));
   if (args._.length > 1) {
     const ids = args._.slice(1).map((s) => s.toUpperCase());
@@ -174,7 +176,7 @@ async function push() {
         if (!fields.parent) throw e;
         delete fields.parent; // old projects without "parent" for epics
         created = await api('POST', '/rest/api/2/issue', { fields });
-        console.log(`  ⚠ ${a.id}: could not link to epic ${parent.data.jira}`);
+        log(`  ⚠ ${a.id}: could not link to epic ${parent.data.jira}`);
       }
       if (parent?.data.jira && a.type !== 'story') {
         await api('POST', '/rest/api/2/issueLink', {
@@ -182,21 +184,21 @@ async function push() {
         }).catch(() => {});
       }
       a.data.jira = created.key;
-      console.log(`+ ${a.id} -> ${created.key} created`);
+      log(`+ ${a.id} -> ${created.key} created`);
     } else if (a.data.jira_hash !== h) {
       const issue = await api('GET', `/rest/api/2/issue/${a.data.jira}?fields=labels`);
       hadQa = issue.fields.labels.includes(L.qa);
       const keep = issue.fields.labels.filter((l) => ![L.review, L.approved, L.changes, L.rework, L.qa, L.qaRejected].includes(l) && !l.startsWith('area-'));
       const labels = [...new Set([...keep, ...wantedLabels(a)])];
       await api('PUT', `/rest/api/2/issue/${a.data.jira}`, { fields: { summary, description, labels, ...extra } });
-      console.log(`~ ${a.id} -> ${a.data.jira} updated`);
+      log(`~ ${a.id} -> ${a.data.jira} updated`);
     } else {
       const moved = args.columns ? await syncColumn(a) : '';
-      console.log(`= ${a.id} -> ${a.data.jira} unchanged${moved}`);
+      if (!opts.quiet || moved) log(`= ${a.id} -> ${a.data.jira} unchanged${moved}`);
       continue;
     }
     const moved = await syncColumn(a);
-    if (moved) console.log(`  ${a.id}${moved}`);
+    if (moved) log(`  ${a.id}${moved}`);
     // Marks the start of each review round: BA commands are read from here on.
     if (enteringReview) {
       await api('POST', `/rest/api/2/issue/${a.data.jira}/comment`, {
@@ -214,6 +216,7 @@ async function push() {
     a.data.updated = today();
     writeArtifact(a);
   }
+  return lines;
 }
 
 // Approval made locally (/ba approve --local, or a project that started without Jira): it's recorded
@@ -276,7 +279,7 @@ function setLocalStatus(a, status) {
 // Pulls BA approvals, send-backs and new CRs, by label or by comment command
 // (/approve, /changes). Approvals are applied automatically; send-backs and CRs are returned
 // as JSON so Claude creates the CRs with judgment.
-async function pull() {
+async function pull(opts = {}) {
   const state = loadState(root);
   const local = listArtifacts(root, cfg);
   const byKey = Object.fromEntries(local.filter((a) => a.data.jira).map((a) => [a.data.jira, a]));
@@ -343,7 +346,41 @@ async function pull() {
   state.lastPull = new Date().toISOString();
   saveState(root, state);
   if (args.inbox) writeInbox(String(args.inbox), result);
-  console.log(JSON.stringify(result, null, 2));
+  if (!opts.quiet) console.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
+// One command for everyone: pull (BA and QA decisions) → import the new issues labeled jelt-new → push
+// local changes (statuses, labels, new bugs, local approvals). What needs a person's judgment
+// (send-backs, new CRs, columns moved by hand) is listed at the end and is not applied here.
+async function sync() {
+  const inboxFile = path.join(cfg.docsDir || 'jelt', 'jira-inbox.md');
+  // Keep the scheduled sync's inbox file current if there is one (it's removed when nothing is pending).
+  if (fs.existsSync(path.join(root, inboxFile))) args.inbox = inboxFile;
+  const pulled = await pull({ quiet: true });
+  const imported = await importIssues({ quiet: true, onlyLabel: L.new || 'jelt-new' });
+  args.all = true;
+  const pushed = await push({ quiet: true });
+  const decide = {
+    changes: pulled.changes, newCRs: pulled.newCRs, drift: pulled.drift,
+  };
+  if (args.json) return console.log(JSON.stringify({ pulled, imported, pushed, decide }, null, 2));
+
+  const out = [];
+  const section = (title, items) => { if (items.length) out.push(title, ...items.map((x) => `  ${x}`), ''); };
+  section('⇣ From Jira', [
+    ...pulled.approved.map((x) => `✔ approved by the BA: ${x.id} (${x.key})`),
+    ...pulled.qaPassed.map((x) => `✔ passed by QA (${x.by}): ${x.id} (${x.key})`),
+    ...pulled.qaFailed.map((x) => `✘ failed by QA (${x.by}): ${x.id} (${x.key})${x.bug ? ` → ${x.bug}` : ''}: ${oneLine(x.reason).slice(0, 80)}`),
+    ...imported.map((x) => `+ new: ${x}`),
+  ]);
+  section('⇡ To Jira', pushed);
+  section('⚠ Needs a decision', [
+    ...decide.changes.map((x) => `sent back by the BA: ${x.id || '?'} (${x.key}): ${oneLine(x.comments.map((c) => c.body).join(' / ')).slice(0, 100)}`),
+    ...decide.newCRs.map((x) => `new change request: ${x.key} "${oneLine(x.summary)}"${x.reporter ? ` (${x.reporter})` : ''}`),
+    ...decide.drift.map((x) => `column moved by hand: ${x.id} (${x.key}): local "${x.local}", Jira "${x.jira}"`),
+  ]);
+  console.log(out.length ? out.join('\n').trimEnd() : '✔ Everything is in sync. Nothing new in Jira.');
 }
 
 // QA result given in Jira (/pass or /fail). Only acts while the local item is still waiting for QA, so
@@ -427,7 +464,7 @@ function writeInbox(file, r) {
     return;
   }
   const one = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-  const md = ['# Jira inbox', '', '> Written by the scheduled Jira sync. A developer processes it with `/jelt-sl ba-sync`;',
+  const md = ['# Jira inbox', '', '> Written by the scheduled Jira sync. Anyone on the team processes it with `/sync`;',
     '> the next sync removes what has been handled.', ''];
   if (r.changes.length) {
     md.push('## Sent back by the BA (to turn into CRs)', '');
@@ -453,10 +490,11 @@ function writeInbox(file, r) {
 
 // Imports existing project issues (not managed by jelt-sl) as local artifacts.
 // Meant for repos and projects already under way: Epic -> epic, Bug -> bug, Story/Task/other -> story.
-async function importIssues() {
+async function importIssues(opts = {}) {
   const P = cfg.jira.projectKey;
   // --only-label <label>: only issues the BA marked for jelt-sl (used by the scheduled sync).
-  const only = args['only-label'] ? `AND labels = "${args['only-label']}" ` : '';
+  const onlyLabel = opts.onlyLabel || args['only-label'];
+  const only = onlyLabel ? `AND labels = "${onlyLabel}" ` : '';
   const jql = args.jql ||
     `project = ${P} AND issuetype != Subtask ${only}AND (labels is EMPTY OR labels not in ("${L.managed}", "${L.cr}")) ORDER BY key`;
   const pointsField = await storyPointsField();
@@ -527,7 +565,8 @@ ${wikiToMd(full.fields.description || '_(no description)_')}
     if (!args['no-label']) await setLabels(it.key, [], [L.managed, id]);
     created.push(`${it.key} -> ${id} (${type}, ${status})`);
   }
-  console.log(created.length ? created.join('\n') : 'Nothing to import.');
+  if (!opts.quiet) console.log(created.length ? created.join('\n') : 'Nothing to import.');
+  return created;
 }
 
 // Minimal Jira wiki markup -> Markdown conversion.

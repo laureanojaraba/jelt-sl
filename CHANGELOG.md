@@ -17,6 +17,11 @@
 - QA comments `/pass` or `/fail <what fails>` (also `/pasa`, `/falla`) on tickets with `qa-review`. `pull` applies it: story → `done` or `qa-rejected` with a new linked BUG; bug → `verified` or back to `in-progress`. One acknowledgement comment, and idempotent (safe from CI).
 - `push` posts "Ready for QA" when an item enters QA; fixed bugs now get the `qa-review` label too.
 
+### One sync command for everyone: `/sync`
+- New skill `/sync`, for any role: pulls BA approvals and QA results, imports `jelt-new` tickets, pushes local changes, and walks the user through what needs a decision (send-backs, new CRs, columns moved by hand).
+- New `jira.mjs sync [--json]`: pull → import → push in one step, with a plain summary (From Jira / To Jira / Needs a decision). Safe to run again.
+- `/ba sync` and the `ba-sync` phase now follow `/sync`.
+
 ### Docs
 - Guides by role in `docs/roles/`: BA-PO (no code or GitHub needed, Jira-only or with Claude), QA (including working without repository access) and DEV.
 

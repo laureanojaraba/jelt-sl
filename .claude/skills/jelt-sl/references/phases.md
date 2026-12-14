@@ -79,8 +79,8 @@ For each functional area of the PRD: `J new epic "<title>"` and fill in goal, sc
 2. `JI push <IDs...> --review` (or `JI push --all --review`). Epics are pushed before their stories so they can be linked.
 3. Explain to the user what the BA will see and remind them of the conventions in `references/jira.md` § "Guide for the BA".
 
-## 8. ba-sync
-1. `JI pull` returns a JSON with four lists:
+## 8. ba-sync (`/sync`)
+The `sync` skill is the entry point for every role. `JI sync --json` runs pull → import (`jelt-new`) → push and returns `pulled`, `imported`, `pushed` and `decide` (`changes`, `newCRs`, `drift`). `JI pull` alone returns these lists:
    - `approved`: already marked as `approved` locally. Just report them.
    - `changes`: send-backs with the BA's comments. For each one:
      a. `J new cr "<summary of the change>" --story <ID>` (or `--epic`).
@@ -89,7 +89,7 @@ For each functional area of the PRD: `J new epic "<title>"` and fill in goal, sc
      d. `JI ack <KEY> --cr <CR-xxx>` to let the BA know it was received.
    - `newCRs`: new requests the BA created with the `change-request` label. Create a CR with `J new cr`, set `jira: <KEY>` with `J set` and assess its impact.
    - `drift`: issues whose Jira column doesn't match their local status (someone moved it by hand). Ask the user which one is right: if Jira, update the local status with `J set`; if local, `JI push <IDs> --columns`.
-2. Continue with **refine** to apply the CRs.
+Then continue with **refine** to apply the CRs.
 
 ## 9. cr / refine
 - **cr:** record a change requested outside Jira (by the user, the customer or the team itself while implementing) with `J new cr "<title>" [--story|--epic]`. If the change alters already-approved requirements, send it to the BA with `JI push CR-xxx --review`: once approved it becomes `accepted`, and then it's applied with **refine**.

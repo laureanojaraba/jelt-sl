@@ -98,7 +98,7 @@ as well as an email. Affects HU-003 (Sign in).
 - After `/approve`: you'll see a comment `[jelt-sl] Approved by <you>. ✔`.
 - After `/changes`: you'll see `[jelt-sl] CR-00x: Feedback received…` and the label `in-rework`. When it comes back with `ba-review`, it already includes your changes.
 
-The comments appear when the sync runs: every hour if your team set up the automatic sync, otherwise when a developer runs it. If you're in a hurry, tell them.
+The comments appear when the sync runs: every hour if your team set up the automatic sync, otherwise when someone on the team types `/sync`. If you're in a hurry, ask them to run it.
 
 ---
 
@@ -115,6 +115,7 @@ Open the project in VS Code (or the Claude app) and type in the chat:
 | `/ba approve HU-001` | Approves it. Add `--local` if Jira isn't available |
 | `/ba change <what changes>` | Records a change request and updates the affected stories |
 | `/ba status` | Progress by epic |
+| `/sync` | Brings in what changed in Jira (approvals, QA results, new tickets) and sends your changes |
 
 You can write in your own language. Claude answers in the language you write in.
 
@@ -134,7 +135,7 @@ Before sending something long, have a look at the [prompt template](../PROMPT-TE
 No: it gets overwritten. Use `/changes` in a comment.
 
 **How long until the team sees my comment?**
-With the automatic sync, within the hour. Without it, when a developer syncs.
+With the automatic sync, within the hour. Without it, when someone on the team types `/sync` (any role can, you too if you use Claude).
 
 **What if Jira is down?**
 In Option B, `/ba approve HU-001 --local` approves it locally. It's recorded in Jira when Jira is back.

@@ -112,7 +112,7 @@ The user can call `/jelt-sl <command>` or ask in plain language. If they don't s
 | `epic` | Breakdown | Epics from the PRD |
 | `story` | Stories | INVEST stories with Given/When/Then AC and `Verify:` lines |
 | `ba-review` | BA review | `jira.mjs push <IDs> --review` |
-| `ba-sync` | BA and QA feedback | `jira.mjs pull` → BA approvals, send-backs → CRs, QA `/pass` and `/fail` (then `push` the changed items and new BUGs), and columns moved by hand (drift). If `jelt/jira-inbox.md` exists (scheduled sync), process what it lists and the next sync removes it |
+| `ba-sync` (= `/sync`) | BA and QA feedback | Follow the `sync` skill: `jira.mjs sync --json` (pull BA approvals and QA `/pass`/`/fail`, import `jelt-new`, push local changes), then the decisions: send-backs → CRs, new CRs, columns moved by hand (drift). If `jelt/jira-inbox.md` exists (scheduled sync), process what it lists and the next sync removes it |
 | `cr` / `refine` | Changes | Record a CR and apply it to the PRD/epics/stories |
 | `bug` | Issues | Record, triage, fix with a regression test |
 | `test-spec` | QA | AC → test matrix per epic |

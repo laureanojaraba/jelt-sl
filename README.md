@@ -40,6 +40,7 @@ On Windows, use `install.ps1` (see the [guide](docs/GUIDE.md#3-install)). Then, 
 | | |
 |---|---|
 | **Role commands** | `/ba`, `/dev`, `/qa` (each one, on its own, shows your pending work) |
+| **One sync for everyone** | `/sync`: Jira ↔ repo in both directions, for any role |
 | **Full process** | `/jelt-sl`: PRD, epics, stories, plans, bugs, change requests, reviews and Jira integration |
 | **Agents** | `planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer` and `qa-engineer` work in parallel |
 | **Stack detection** | Detects your project's language, framework and test commands |
@@ -50,7 +51,7 @@ On Windows, use `install.ps1` (see the [guide](docs/GUIDE.md#3-install)). Then, 
 
 ```
 .claude/
-  skills/   ba · dev · qa · jelt-sl · refine · feature · bugfix · review
+  skills/   ba · dev · qa · sync · jelt-sl · refine · feature · bugfix · review
   agents/   planner · implementer · test-runner · code-reviewer · story-writer · qa-engineer
 templates/CLAUDE.md   project context (filled in automatically by /jelt-sl init)
 templates/github/     scheduled Jira sync workflow (install.sh --with-sync)

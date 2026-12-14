@@ -65,9 +65,9 @@ jobs:
             echo "Automatic sync from Jira. Review the changes and merge."
             echo
             echo "- BA approvals and QA results (\`/pass\`, \`/fail\`) are already applied. A failed story comes with its new BUG."
-            echo "- After merging, run \`/jelt-sl ba-sync\` so the Jira labels match the new statuses."
+            echo "- After merging, run \`/sync\` so the Jira labels match the new statuses."
             echo "- New issues labeled \`$NEW_LABEL\` come in as \`draft\` stories: refine them (\`/ba stories\` or \`/jelt-sl refine\`)."
-            echo "- If \`$DOCS/jira-inbox.md\` is in this PR, a developer processes it with \`/jelt-sl ba-sync\` after merging."
+            echo "- If \`$DOCS/jira-inbox.md\` is in this PR, anyone on the team processes it with \`/sync\` after merging."
           } > "$RUNNER_TEMP/body.md"
           if [ "$(gh pr view "$BRANCH" --json state -q .state 2>/dev/null)" = "OPEN" ]; then
             gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"

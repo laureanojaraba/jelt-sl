@@ -49,6 +49,7 @@ Open the project and type in the Claude chat:
 | `/qa approve HU-001` | ✅ Everything passes: the story is done |
 | `/qa reject HU-001 <reason>` | ❌ Something fails: it goes back to Dev with a bug |
 | `/qa bug <description>` | Report a problem you found outside a story |
+| `/sync` | Brings in what changed in Jira and sends your results |
 
 ### A typical round
 1. `/qa`: you see "delivered by Dev: HU-014".

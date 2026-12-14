@@ -54,6 +54,7 @@ export const DEFAULT_CONFIG = {
       cr: 'change-request',
       qa: 'qa-review',
       qaRejected: 'qa-rejected',
+      new: 'jelt-new',
     },
     statuses: { todo: 'To Do', inProgress: 'In Progress', done: 'Done' },
   },

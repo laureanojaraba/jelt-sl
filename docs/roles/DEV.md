@@ -49,6 +49,6 @@ If Jira is on and `requireBaApproval` is `true`, Claude warns you before buildin
 
 ## When the BA works only in Jira
 
-Run `/jelt-sl ba-sync` to bring in approvals, send-backs and change requests, or set up the [scheduled Jira sync](../GUIDE.md#scheduled-jira-sync) so it runs every hour and opens a pull request with the changes. After merging that PR, if it contains `jelt/jira-inbox.md`, run `/jelt-sl ba-sync` to turn the send-backs into change requests.
+Run `/sync` to bring in approvals, send-backs, QA results and change requests, or set up the [scheduled Jira sync](../GUIDE.md#scheduled-jira-sync) so it runs every hour and opens a pull request with the changes. After merging that PR, if it contains `jelt/jira-inbox.md`, run `/sync` to turn the send-backs into change requests.
 
 See also: [BA/PO guide](BA-PO.md) · [QA guide](QA.md) · [Command cheat sheet](../COMMANDS.md)

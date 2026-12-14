@@ -147,11 +147,13 @@ Without Jira everything works locally. With Jira, the BA reviews and approves fr
 
 **The BA in Jira:** tickets waiting for review have the `ba-review` label. To approve, comment `/approve`. To send back, comment `/changes <what to change>`. Don't edit the ticket description: it gets overwritten.
 
+**Sync, for everyone:** type `/sync`. It brings in BA approvals and send-backs, QA results and new tickets, pushes your local changes to Jira, and walks you through anything that needs a decision. Any role can run it, as often as you like.
+
 **QA in Jira:** tickets ready for testing have the `qa-review` label. QA comments `/pass` or `/fail <what fails>`, so QA without access to the repository can still sign off (see the [QA guide](roles/QA.md#working-without-github)).
 
 **The BA asks for new work in Jira:** they create the ticket as usual and add the label `jelt-new`. It comes in as a `draft` story (or epic or bug) on the next sync.
 
-**Jira unavailable?** `/ba approve HU-001 --local` approves locally, and the next `/ba sync` pushes it to Jira.
+**Jira unavailable?** `/ba approve HU-001 --local` approves locally, and the next `/sync` pushes it to Jira.
 
 ### Scheduled Jira sync
 

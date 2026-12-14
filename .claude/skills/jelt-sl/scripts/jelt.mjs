@@ -158,7 +158,7 @@ function hint() {
     if (jira) {
       const drafts = [...of('epic', 'draft'), ...of('story', 'draft')];
       if (drafts.length) steps.push(`ba-review — send to BA review: ${ids(drafts)}`);
-      if (of('story', 'ba-review').length || of('epic', 'ba-review').length) steps.push('ba-sync — pull BA approvals and send-backs from Jira');
+      if (of('story', 'ba-review').length || of('epic', 'ba-review').length) steps.push('sync — /sync: bring in BA approvals and send-backs from Jira');
     }
     const rejected = of('story', 'qa-rejected');
     if (rejected.length) steps.push(`fix — rejected by QA: ${ids(rejected)} (/dev fix)`);
@@ -210,7 +210,7 @@ function inbox(role) {
     add('/ba change', of('cr', 'proposed', 'accepted'), 'change requests to decide on or apply');
     if (cfg.jira.enabled) {
       add('(Jira) approve with an /approve comment · or /ba approve <ID> --local', [...of('epic', 'ba-review'), ...of('story', 'ba-review'), ...of('cr', 'ba-review')], 'waiting for your approval in Jira');
-      add('/ba sync', arts.filter((a) => a.data.approval === 'local'), 'approved locally, pending Jira sync');
+      add('/sync', arts.filter((a) => a.data.approval === 'local'), 'approved locally, pending Jira sync');
     } else {
       add('/ba approve <ID>', [...of('story', 'ba-review'), ...of('cr', 'ba-review')], 'waiting for your approval');
     }

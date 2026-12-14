@@ -15,7 +15,7 @@
 | `/ba approve HU-001 --local` | Approve without Jira (synced later) |
 | `/ba reject HU-001 <reason>` | Send back with feedback |
 | `/ba change <text>` | Change something already approved |
-| `/ba sync` | Pull and push approvals to and from Jira |
+| `/ba sync` | Same as `/sync` |
 | `/ba status` | Progress by epic |
 
 ## Dev: how it gets built
@@ -50,6 +50,7 @@
 | Command | What it does |
 |---|---|
 | `/refine <idea>` | Turn a loose idea into a clear request ([template](PROMPT-TEMPLATE.md)) |
+| `/sync` | Sync with Jira, both ways (any role) |
 | `/jelt-sl` | Project status and next step |
 | `/jelt-sl init` | Enable the skill in a project (once) |
 | `/jelt-sl audit` | Analyze an existing project |

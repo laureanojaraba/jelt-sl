@@ -25,11 +25,11 @@ Statuses you can move: `draft`, `ba-review`, `approved`, `changes-requested`, `c
 | `approve <ID> [--local]` | See "Approval". |
 | `reject <ID> <reason>` | Send back to draft with feedback: create a CR (`J new cr … --story <ID>`) with the literal reason, `J set <ID> status=changes-requested` and, with Jira, `JI ack`. |
 | `change <text or ID>` | Scope change on something already approved: `cr` + `refine` phases. If it affects a story that's already implemented, create the rework as a new story. |
-| `sync` | With Jira: `JI pull` (approvals, send-backs, new CRs, drift) and `JI push` of the pending local approvals. |
+| `sync` | Same as `/sync`: follow the `sync` skill (pull, import `jelt-new`, push, and the decisions). |
 | `status` | Progress by epic: `J status` grouped by epic, with the % of `done` stories and what is blocked in each role. |
 
 ## Approval (Jira first, local as a fallback)
-- **With Jira enabled (normal mode):** approval happens **in Jira** with an `/approve` comment (or `/changes <reason>`). Then `/ba sync` brings it into the repo. If the user types `/ba approve <ID>` without `--local`, remind them of this and ask whether Jira is unavailable.
+- **With Jira enabled (normal mode):** approval happens **in Jira** with an `/approve` comment (or `/changes <reason>`). Then `/sync` (or `/ba sync`) brings it into the repo. If the user types `/ba approve <ID>` without `--local`, remind them of this and ask whether Jira is unavailable.
 - **Jira unavailable** (down, no access, no license yet) or `--local`:
   1. Check that the story has complete AC with their Verify lines.
   2. Get the approver's name: the one the user gives or `git config user.name`.
