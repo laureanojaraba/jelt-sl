@@ -1,0 +1,161 @@
+# User guide
+
+This guide takes you from zero to your first finished story. Looking for a single command? See the [command cheat sheet](COMMANDS.md).
+
+## Contents
+1. [What it is](#1-what-it-is) · 2. [What you need](#2-what-you-need) · 3. [Install](#3-install) · 4. [Enable it in a project](#4-enable-it-in-a-project) · 5. [Your day-to-day by role](#5-your-day-to-day-by-role) · 6. [Jira (optional)](#6-jira-optional) · 7. [Troubleshooting](#7-troubleshooting)
+
+---
+
+## 1. What it is
+
+A set of Claude Code commands that organizes the team's work into **three roles**:
+
+| Role | Command | Responsible for |
+|---|---|---|
+| **BA / Product Owner** | `/ba` | What the customer needs: requirements, user stories, acceptance criteria |
+| **Developer** | `/dev` | Code, unit tests and code review |
+| **QA** | `/qa` | Integration and E2E tests; approve or reject |
+
+A story moves from one role to the next, like an assembly line:
+
+```
+ BA writes and approves  →  Dev builds and delivers  →  QA tests and approves  →  ✔ Done
+                               ▲                            │
+                               └──── if it fails, back ─────┘
+```
+
+Everything is saved as documents in your project's `jelt/` folder (and in Jira, if you use it). That's why each person can work on their own, at their own pace.
+
+It works with projects in **any language** (PHP, Python, JavaScript/TypeScript, C#/.NET, Java, Go, Ruby, Flutter…) and of any type: frontend, backend, fullstack or mobile.
+
+## 2. What you need
+
+| You need | How to check |
+|---|---|
+| **Claude Code** (VS Code extension or terminal) | Type `/` in the Claude chat and you'll see the command list |
+| **Node.js 18 or later**, on your machine only (your project doesn't need it) | `node --version` → `v18` or higher. If missing: [nodejs.org](https://nodejs.org) |
+| **Git** (recommended) | `git --version` |
+| **Jira Cloud** (optional) | See [section 6](#6-jira-optional) |
+
+## 3. Install
+
+Pick **one** option:
+
+**A. In a project** (the team shares it through git). Recommended to start.
+
+macOS / Linux:
+```bash
+git clone https://github.com/laureanojaraba/jelt-sl.git
+```
+```bash
+bash jelt-sl/install.sh /path/to/your-project
+```
+
+Windows (PowerShell):
+```powershell
+git clone https://github.com/laureanojaraba/jelt-sl.git
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File jelt-sl\install.ps1 C:\path\to\your-project
+```
+
+**B. For you, in all your projects:** same, but pass `--user` instead of a path. It installs into your personal `~/.claude/` folder.
+
+**C. By hand:** copy the kit's `.claude/` folder to your project root, and `templates/CLAUDE.md` to the root as `CLAUDE.md`.
+
+Then **restart Claude Code** (close and reopen VS Code) so it picks up the new commands.
+
+## 4. Enable it in a project
+
+Once per project. Open the project in VS Code, open Claude Code and type:
+
+```
+/jelt-sl init
+```
+
+Claude will:
+1. Create the `.jelt-sl/` folder with the configuration.
+2. **Detect your stack**: language, framework, whether it's frontend, backend or fullstack, and the test commands.
+3. Fill in `CLAUDE.md` with what it found and ask you about anything it couldn't work out.
+4. Ask whether you'll use Jira.
+
+Does the project already have code? Start with `/jelt-sl audit` instead: it analyzes the repo and then runs `init`.
+
+Review `CLAUDE.md` and commit `.claude/`, `.jelt-sl/config.json` and `CLAUDE.md` so your team gets the same setup.
+
+## 5. Your day-to-day by role
+
+> **Golden rule:** always start by typing your role (`/ba`, `/dev` or `/qa`). Claude tells you what's pending and which command to use.
+>
+> **Before asking for something, use the [prompt template](PROMPT-TEMPLATE.md)** (optional, but it gives better results).
+
+### BA / Product Owner
+1. `/ba new <customer idea>`: Claude interviews you (a few questions at a time) and creates the requirements document (PRD) and the epics.
+2. `/ba stories EP-001`: generates the user stories with acceptance criteria in *Given / When / Then* format. Review them and ask for changes in the chat.
+3. `/ba approve HU-001`: the story moves to Dev. With Jira, you approve it on the ticket with a `/approve` comment.
+4. The customer changed their mind? `/ba change <what changes>`.
+
+### Developer
+1. `/dev` (or `/dev --area frontend` if you only do frontend): you see the approved stories.
+2. `/dev plan HU-001`: Claude proposes a technical plan. Approve it or ask for changes.
+3. `/dev build HU-001`: Claude writes the unit tests first, then the code (TDD). Several agents work in parallel (backend and frontend at the same time). Only doing one part? `/dev build HU-001 backend`.
+4. `/dev deliver HU-001`: runs the tests, reviews the code, prepares the PR and hands it to QA. **Claude never commits or pushes without asking you.**
+5. QA rejected it? It shows up in your `/dev`: `/dev fix HU-001`.
+
+### QA
+1. `/qa`: you see what Dev delivered.
+2. `/qa plan EP-001` (optional): test plan for the epic.
+3. `/qa test HU-001`: Claude writes and runs the integration and E2E tests from the acceptance criteria.
+4. Depending on the result:
+   - ✅ `/qa approve HU-001`: the story is done.
+   - ❌ `/qa reject HU-001 <reason>`: it goes back to Dev with a bug.
+5. Found something outside a story? `/qa bug <description>`.
+
+### Who tests what?
+
+| Test type | Who | Example |
+|---|---|---|
+| Unit | Dev | "The discount calculation returns 90" |
+| Integration | QA | "The API returns the invoice with the discount applied" |
+| E2E | QA | "The user downloads the PDF and sees €90" |
+
+Each acceptance criterion says which test checks it and who writes it:
+```
+- Verify: [unit] php artisan test --filter "HU-014 AC1"        ← Dev
+- Verify: [e2e] npx playwright test -g "HU-014 AC1"            ← QA
+```
+
+## 6. Jira (optional)
+
+Without Jira everything works locally. With Jira, the BA reviews and approves from the tickets.
+
+**Requirements:** Jira **Cloud** (`yourcompany.atlassian.net`; Jira Server is not supported), a Scrum project and an API token.
+
+1. Create the token at [id.atlassian.com → API tokens](https://id.atlassian.com/manage-profile/security/api-tokens).
+2. In your project, copy `.jelt-sl/.env.example` to `.jelt-sl/.env` and fill it in **yourself** (never paste the token into the chat):
+   ```
+   JIRA_BASE_URL=https://yourcompany.atlassian.net
+   JIRA_EMAIL=you@company.com
+   JIRA_API_TOKEN=your-token
+   ```
+   This file is never committed to git.
+3. Ask Claude: "enable Jira with project ABC". It updates the configuration and checks the connection.
+
+**The BA in Jira:** tickets waiting for review have the `ba-review` label. To approve, comment `/approve`. To send back, comment `/changes <what to change>`. Don't edit the ticket description: it gets overwritten.
+
+**Jira unavailable?** `/ba approve HU-001 --local` approves locally, and the next `/ba sync` pushes it to Jira.
+
+## 7. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `/ba`, `/dev`, `/qa` don't show up | Restart VS Code. Check that `.claude/skills/ba/SKILL.md` exists in your project (or in `~/.claude/`) |
+| "no se encontró .jelt-sl/config.json" (config not found) | Run `/jelt-sl init` in that project |
+| `node: command not found` | Install Node.js 18+ (only needed by the skill) |
+| Wrong test commands | Fix them in `CLAUDE.md` (Commands section) or ask: "fix the backend unit test command" |
+| Claude won't build a story that isn't approved | That's a safeguard: run `/ba approve` first |
+| Jira error 401 | Wrong token or email in `.jelt-sl/.env` |
+| Jira error 404 | Misspelled project key, or you're not a member of the project |
+
+Anything else? Ask Claude directly: "how do I do X with jelt-sl?". The skill ships with its own documentation.

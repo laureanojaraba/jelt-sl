@@ -1,0 +1,39 @@
+# Changelog
+
+## 1.0.0
+
+First public release of the kit. Built on top of the original `jelt-sl` skill (SDLC with BA review and Jira sync).
+
+### Roles: BA/PO · Dev · QA
+- New skills `/ba`, `/dev`, `/qa`, with English commands. Each one, with no arguments, shows that role's inbox.
+- Each role only moves its own statuses. New `qa-rejected` status; `verifying` now means "with QA".
+- Acceptance criteria carry typed `Verify:` lines: `[unit]` (Dev), `[integration]` / `[e2e]` (QA).
+- `jelt.mjs hint --role ba|dev|qa [--area <area>]`: per-role inbox with the suggested command.
+
+### Approval: Jira first, local fallback
+- `/ba approve <ID> --local` records `approval: local`, `approved_by` and `approved_at`. The next `jira.mjs push` posts it as a comment on the ticket, once (`approval: local-synced`). Projects can start without Jira and migrate later.
+
+### Any language, any project type
+- `scripts/stack.mjs`: detects language, framework, project type (frontend / backend / fullstack / mobile) and per-area commands (install, build, lint, unit, integration, e2e, run). Supports PHP, Python, JS/TS, .NET, Java/Kotlin, Go, Ruby, Dart/Flutter, Rust, static sites, monorepos and embedded frontends (Laravel + Vue, Rails…). `--write` saves to `config.stack`; `--claude-md` generates the CLAUDE.md sections.
+- `references/stacks.md`: which unit / integration / e2e tool to use in each language, and how to write `Verify:` lines.
+- Stories get `areas` and `built`. Dev can build one area at a time (`/dev build HU-001 frontend`); `deliver` requires all of them. Jira tickets get `area-<area>` labels.
+
+### Orchestration
+- `jelt-sl` acts as the orchestrator and delegates to agents: `planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer` and `qa-engineer`.
+- `references/orchestration.md`: orchestrator rules, phase → agent table and hand-off prompt templates.
+- Only the orchestrator runs `jelt.mjs` / `jira.mjs`, and it creates files before delegating, so parallel agents never get duplicate IDs.
+
+### Prompting
+- `/refinar` and `docs/PROMPT-TEMPLATE.md` share the same template (GOAL / WHERE / DETAILS / CONSTRAINTS / DONE WHEN).
+
+### Fixes to the original scripts
+- `lib.mjs`: titles containing `:` and quotes gained extra backslashes on every save.
+- `lib.mjs`: the closing quote was lost in values not fully wrapped in quotes.
+- `jelt.mjs`: titles starting with `[` were read as lists. Front matter values are now quoted when needed.
+- `lib.mjs`: `--key=value` truncated the value at the second `=` (e.g. `--jql="project = ABC"`).
+- `jira.mjs`: a change request with only `--epic` was not linked in Jira.
+- Templates `bug.md` and `plan.md` rebuilt (they came empty). `plan.md` now has "Tasks by area" and "Shared contracts".
+
+### Known limitations
+- `jira.mjs` supports Jira Cloud only (not Server / Data Center).
+- `jira.mjs` was tested against a mock Jira server, not a live instance.
