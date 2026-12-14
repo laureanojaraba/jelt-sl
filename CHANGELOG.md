@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0
+
+### Small changes without a story: `/dev quick`
+- `/dev quick "<description>"` for refactors, tech debt, dependency updates, config and minor internal fixes. It skips the BA but keeps unit tests, code review and a light record (`TASK-001`, new `task` type, `jelt/tasks/`).
+- A scope check comes first: anything that changes what the user sees or a story's AC is sent to the BA as a story, CR or bug instead (unless the user insists, which is recorded).
+- Quick tasks are local only (not synced to Jira). Dev can ask QA to check one (`qa: yes` → QA inbox, `/qa approve|reject TASK-x`).
+
+### BA working only in Jira
+- New Jira label `jelt-new`: the BA creates an epic, story or bug in Jira, adds the label, and it comes in as a draft.
+- `jira.mjs pull --inbox <file>`: writes the send-backs, new CRs and drift that still need a person as Markdown (for CI).
+- `jira.mjs import --only-label <label>`: imports only the issues with that label.
+- Scheduled sync: `templates/github/jelt-sync.yml` (GitHub Actions, hourly) pulls from Jira and opens or updates a pull request. Install it with `install.sh <project> --with-sync` (`-WithSync` on Windows).
+
+### Docs
+- Guides by role in `docs/roles/`: BA-PO (no code or GitHub needed, Jira-only or with Claude), QA (including working without repository access) and DEV.
+
 ## 1.0.0
 
 First public release of the kit. Built on top of the original `jelt-sl` skill (SDLC with BA review and Jira sync).

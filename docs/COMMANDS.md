@@ -30,6 +30,8 @@
 | `/dev fix HU-001` | Fix what QA rejected |
 | `/dev fix BUG-003` | Fix a bug |
 | `/dev deliver HU-001` | Tests + code review + PR → hand over to QA |
+| `/dev quick "<description>"` | Small technical change without a story (refactor, deps, config) |
+| `/dev quick TASK-001` | Resume a quick task |
 
 ## QA: check that it works
 
@@ -53,6 +55,15 @@
 | `/jelt-sl audit` | Analyze an existing project |
 | `/review` | Quick review of the current changes |
 
+## BA in Jira (no Claude needed)
+
+| In Jira | Effect |
+|---|---|
+| Comment `/approve` | Approves the ticket |
+| Comment `/changes <what to change>` | Sends it back with feedback |
+| New ticket + label `jelt-new` | Brings new work in (epic, story or bug) |
+| New Task + label `change-request` | Asks for a change to something approved |
+
 ## The flow in one line
 
 ```
@@ -75,7 +86,7 @@
 
 ## IDs
 
-`EP` epic · `HU` user story · `BUG` bug · `CR` change request · `PLAN` plan · `QA` test spec · `REV` review
+`EP` epic · `HU` user story · `BUG` bug · `CR` change request · `TASK` quick task · `PLAN` plan · `QA` test spec · `REV` review
 
 ## Terminal (optional, from the project root)
 
@@ -91,4 +102,8 @@ node .claude/skills/jelt-sl/scripts/stack.mjs
 node .claude/skills/jelt-sl/scripts/jira.mjs check
 ```
 
-The first shows a role's pending work, the second the detected stack, and the third checks the Jira connection.
+```bash
+bash jelt-sl/install.sh /path/to/your-project --with-sync
+```
+
+The first shows a role's pending work, the second the detected stack, the third checks the Jira connection, and the last installs the kit with the scheduled Jira sync.

@@ -39,7 +39,7 @@ Work is split into three roles, each with its own skill and inbox (`jelt.mjs hin
 | Role | Skill | Does | Statuses it moves |
 |---|---|---|---|
 | Business Analyst / Product Owner | `/ba` | PRD, epics, stories, AC, approval, changes | `draft`, `ba-review`, `approved`, `changes-requested`, `cancelled`; CRs |
-| Developer | `/dev` | Plan, code, **unit** tests, code review, PR | `planned`, `in-progress`, `verifying`; bugs up to `fixed` |
+| Developer | `/dev` | Plan, code, **unit** tests, code review, PR; small changes without a story (`/dev quick`) | `planned`, `in-progress`, `verifying`; bugs up to `fixed`; quick tasks |
 | Quality Assurance | `/qa` | Test plan, **integration and E2E** tests, bugs, final sign-off | `done`, `qa-rejected`; bugs `verified`, `closed` |
 
 ```
@@ -68,6 +68,7 @@ Read `references/orchestration.md` before the first delegating phase of the sess
 
 - `/refine <request>` turns a vague idea into a structured request. In a jelt-sl project, that request (template GOAL / WHERE / DETAILS / CONSTRAINTS / DONE WHEN) feeds `story` (new work), `cr` (a change to something approved) or `bug`.
 - `/feature` and `/bugfix` detect `.jelt-sl/` and redirect to this skill so nothing gets built outside the process.
+- `/dev quick "<description>"` is the path for small technical changes without a story (refactor, tech debt, dependencies, config). It records a light `TASK-x` file, skips the BA and keeps tests and review. Anything that changes what the user sees is a story, a CR or a bug instead.
 - `/review` is for a quick diff review at any time. The formal review of an epic is this skill's `review` phase.
 
 ## Project layout
@@ -78,16 +79,18 @@ Read `references/orchestration.md` before the first delegating phase of the sess
 .jelt-sl/state.json         # last sync (NOT committed)
 jelt/prd.md trd.md personas.md
 jelt/epics/EP-001-*.md   stories/HU-001-*.md   changes/CR-001-*.md   bugs/BUG-001-*.md
-jelt/plans/PLAN-001-*.md   test-specs/QA-001-*.md   reviews/REV-001-*.md
+jelt/plans/PLAN-001-*.md   test-specs/QA-001-*.md   reviews/REV-001-*.md   tasks/TASK-001-*.md
+jelt/jira-inbox.md          # only with the scheduled Jira sync: send-backs and CRs waiting to be processed
 ```
 
-IDs: `EP` epic · `HU` user story · `CR` change request · `BUG` · `PLAN` · `QA` test spec · `REV` review. The root folder can be changed with `docsDir` in the config, and the subfolders with `dirs`. Projects created before version 1.0 keep their original folder names (`epicas`, `historias`, `cambios`, `planes`, `pruebas`, `revisiones`): the scripts detect it on their own.
+IDs: `EP` epic · `HU` user story · `CR` change request · `BUG` · `PLAN` · `QA` test spec · `REV` review · `TASK` quick task (local only, not synced to Jira). The root folder can be changed with `docsDir` in the config, and the subfolders with `dirs`. Projects created before version 1.0 keep their original folder names (`epicas`, `historias`, `cambios`, `planes`, `pruebas`, `revisiones`, `tareas`): the scripts detect it on their own.
 
 ## Statuses
 
 - **Epic / Story:** `draft → ba-review → approved → planned → in-progress → verifying → done` (also `changes-requested`, `qa-rejected`, `cancelled`). `verifying` means "delivered by Dev, now with QA"; `qa-rejected` goes back to Dev with a linked BUG.
 - **CR:** `proposed → accepted → refined → done` or `rejected`
 - **Bug:** `open → triaged → in-progress → fixed → verified → closed`
+- **Quick task:** `in-progress → done`, or `in-progress → verifying → done` / `qa-rejected` when Dev asks QA to check it (`qa: yes`)
 
 **Local approval:** when the BA approves without Jira (Jira down, no access, or a project without Jira), the story gets `approval: local`, `approved_by` and `approved_at`. The next `jira.mjs push` records it on the ticket and sets `approval: local-synced`. That way a project can start locally and move to Jira later without losing who approved what.
 
@@ -109,7 +112,7 @@ The user can call `/jelt-sl <command>` or ask in plain language. If they don't s
 | `epic` | Breakdown | Epics from the PRD |
 | `story` | Stories | INVEST stories with Given/When/Then AC and `Verify:` lines |
 | `ba-review` | BA review | `jira.mjs push <IDs> --review` |
-| `ba-sync` | BA feedback | `jira.mjs pull` → approvals, send-backs → CRs, and columns moved by hand (drift) |
+| `ba-sync` | BA feedback | `jira.mjs pull` → approvals, send-backs → CRs, and columns moved by hand (drift). If `jelt/jira-inbox.md` exists (scheduled sync), process what it lists and the next sync removes it |
 | `cr` / `refine` | Changes | Record a CR and apply it to the PRD/epics/stories |
 | `bug` | Issues | Record, triage, fix with a regression test |
 | `test-spec` | QA | AC → test matrix per epic |

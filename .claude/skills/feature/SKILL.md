@@ -12,7 +12,7 @@ Talk to the user in the language they write in.
 IMPORTANT: subagents DON'T see this conversation. Every time you launch one, give it EVERYTHING it needs: the request, the approved plan (or its part of it), the shared contracts and its assigned area.
 
 ## Step 0a: jelt-sl project?
-If `.jelt-sl/config.json` exists, DON'T follow this skill: use the `jelt-sl` skill (or the `/ba` → `/dev` → `/qa` roles). The request goes in as a new story (`story` phase), or as a `cr` if it changes something already approved, and it's implemented with the `plan` → `implement` → `verify` phases. That keeps the BA approval and traceability. Tell the user in one line.
+If `.jelt-sl/config.json` exists, DON'T follow this skill: use the `jelt-sl` skill (or the `/ba` → `/dev` → `/qa` roles). The request goes in as a new story (`story` phase), or as a `cr` if it changes something already approved, and it's implemented with the `plan` → `implement` → `verify` phases. That keeps the BA approval and traceability. If it's only a small technical change with no user-facing effect (refactor, dependency, config), use `/dev quick` instead. Tell the user in one line.
 
 ## Step 0b: Is the request clear?
 If the goal or the done criteria are missing and can't be worked out from the code, ask at most 3 concrete questions and wait for the answer. If it's clear, go on.

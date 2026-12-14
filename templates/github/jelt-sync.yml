@@ -1,0 +1,76 @@
+# jelt-sl: scheduled Jira sync.
+# Lets a BA/PO work only in Jira. Every hour it pulls approvals and send-backs, imports the issues the BA
+# labeled "jelt-new", and opens (or updates) a pull request with the changes for a developer to review.
+#
+# Setup (once): see "Scheduled Jira sync" in docs/GUIDE.md.
+#   1. Repository secrets: JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN.
+#   2. Settings → Actions → General → Workflow permissions: allow GitHub Actions to create pull requests.
+#   3. The skill must be committed in the repo (.claude/skills/jelt-sl), i.e. installed per project.
+name: jelt-sl Jira sync
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # every hour (UTC). Change it as you need.
+  workflow_dispatch: {}     # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: jelt-sl-jira-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      SCRIPTS: .claude/skills/jelt-sl/scripts
+      BRANCH: jelt-sl/jira-sync
+      NEW_LABEL: jelt-new   # Jira label the BA puts on new epics/stories/bugs to bring them in
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pull from Jira
+        run: |
+          DOCS=$(node -e "console.log(require('./.jelt-sl/config.json').docsDir || 'jelt')")
+          node "$SCRIPTS/jira.mjs" pull --inbox "$DOCS/jira-inbox.md" > "$RUNNER_TEMP/pull.json"
+          node "$SCRIPTS/jira.mjs" import --only-label "$NEW_LABEL" --no-label
+          echo "DOCS=$DOCS" >> "$GITHUB_ENV"
+
+      - name: Open or update the pull request
+        run: |
+          if [ -z "$(git status --porcelain -- "$DOCS")" ]; then
+            echo "Nothing new from Jira." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "jelt-sl bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add -- "$DOCS"
+          git commit -m "jelt-sl: sync from Jira"
+          if git fetch -q origin "$BRANCH" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD; then
+            echo "The sync pull request already has these changes." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git push --force origin "$BRANCH"
+          {
+            echo "Automatic sync from Jira. Review the changes and merge."
+            echo
+            echo "- Approvals are already applied to the stories."
+            echo "- New issues labeled \`$NEW_LABEL\` come in as \`draft\` stories: refine them (\`/ba stories\` or \`/jelt-sl refine\`)."
+            echo "- If \`$DOCS/jira-inbox.md\` is in this PR, a developer processes it with \`/jelt-sl ba-sync\` after merging."
+          } > "$RUNNER_TEMP/body.md"
+          if [ "$(gh pr view "$BRANCH" --json state -q .state 2>/dev/null)" = "OPEN" ]; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --title "jelt-sl: sync from Jira" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"

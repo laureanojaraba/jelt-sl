@@ -16,12 +16,13 @@ export const TYPES = {
   plan: { prefix: 'PLAN', dir: 'plans' },
   testspec: { prefix: 'QA', dir: 'test-specs' },
   review: { prefix: 'REV', dir: 'reviews' },
+  task: { prefix: 'TASK', dir: 'tasks' },
 };
 
 // Folder names used by projects created before 1.0. A config without "dirs" is one of those projects,
 // so it keeps these names and nothing has to be moved.
 export const LEGACY_DIRS = {
-  epic: 'epicas', story: 'historias', cr: 'cambios', bug: 'bugs', plan: 'planes', testspec: 'pruebas', review: 'revisiones',
+  epic: 'epicas', story: 'historias', cr: 'cambios', bug: 'bugs', plan: 'planes', testspec: 'pruebas', review: 'revisiones', task: 'tareas',
 };
 
 // Folder of a type in this project.

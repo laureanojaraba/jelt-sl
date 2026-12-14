@@ -10,7 +10,7 @@ import {
 const USAGE = `Usage: node jelt.mjs <command>
   init [--name <project>] [--docs <dir>] [--lang en] [--profile standard|lite]
   status [--json]
-  new <epic|story|cr|bug|plan|testspec|review|prd|trd|personas> "<title>" [--epic EP-001] [--story HU-001]
+  new <epic|story|cr|bug|task|plan|testspec|review|prd|trd|personas> "<title>" [--epic EP-001] [--story HU-001]
   set <ID> key=value [key=value...]
   hint [--role ba|dev|qa] [--area <area>] [--json]`;
 
@@ -231,11 +231,13 @@ function inbox(role) {
     const ready = of('story', 'in-progress').filter((a) => areasOf(a).length && !pending(a).length);
     add('/dev deliver <ID>', ready, 'all areas built: hand over to QA');
     add('/dev plan <ID>', gate ? of('story', 'approved') : of('story', 'approved', 'draft'), 'approved stories without a plan');
+    add('/dev quick <TASK>', of('task', 'in-progress', 'qa-rejected'), 'quick tasks in progress');
   }
 
   if (role === 'qa') {
     add('/qa test <ID>', of('story', 'verifying'), 'delivered by Dev: integration/E2E testing');
     add('/qa test <BUG>', of('bug', 'fixed'), 'fixed bugs: confirm');
+    add('/qa test <TASK>', of('task', 'verifying'), 'quick tasks Dev asked QA to check');
     const needSpec = of('epic').filter((e) => !['done', 'cancelled'].includes(e.data.status)
       && arts.some((a) => a.type === 'story' && a.data.epic === e.id && !['draft', 'ba-review', 'changes-requested', 'done', 'cancelled'].includes(a.data.status))
       && !arts.some((a) => a.type === 'testspec' && a.data.epic === e.id));

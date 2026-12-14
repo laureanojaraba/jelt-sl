@@ -1,7 +1,7 @@
 # Jira integration
 
 ## Contents
-1. Setup · 2. How each artifact is represented · 3. Guide for the BA · 4. Feedback loop · 4b. Board columns · 5. Common errors
+1. Setup · 2. How each artifact is represented · 3. Guide for the BA · 4. Feedback loop · 4b. Board columns · 4c. Scheduled sync · 5. Common errors
 
 ## 1. Setup
 
@@ -41,10 +41,13 @@ Share it with the BA as is or adapted:
 > - **Approve:** write a comment starting with **`/approve`**. You can also remove `ba-review` and add `ba-approved`.
 > - **Send back with feedback:** write a comment **`/changes <what needs to change and why>`**. You can also write a normal comment, remove `ba-review` and add `ba-changes`. Don't edit the description: it gets overwritten on the next sync.
 > - Changed your mind? Write another command: the last one in the review round counts.
-> - **Ask for something new:** create a *Task* with the **`change-request`** label and describe the change and its reason.
+> - **Ask for new work:** create the Epic, Story or Bug as usual and add the **`jelt-new`** label. It comes in as a draft, and the team sends it back to you for review with its acceptance criteria.
+> - **Change something already approved:** create a *Task* with the **`change-request`** label and describe the change and its reason.
 > - When the team processes your feedback you'll see a `[jelt-sl] CR-xxx: ...` comment and the `in-rework` label. When the ticket comes back with `ba-review`, it already includes your changes.
 
 The Spanish forms `/aprobar` and `/cambios` are accepted too.
+
+The full, non-technical version for the BA is `docs/roles/BA-PO.md` in the kit.
 
 Tip: create a Jira filter or view "Waiting for BA" with `project = <KEY> AND labels = ba-review`.
 
@@ -82,6 +85,15 @@ QA statuses also get labels: `qa-review` while the story is `verifying`, and `qa
 - `push --columns` also checks the column of issues without content changes.
 - `pull` reports columns moved by hand in Jira under `drift`. It doesn't fix them on its own, because it can't know which side is right.
 - `transition` is still available to move a column by hand.
+
+## 4c. Scheduled sync (BA working only in Jira)
+
+`templates/github/jelt-sync.yml` (installed with `install.sh <project> --with-sync`) runs every hour in GitHub Actions:
+1. `jira.mjs pull --inbox <docsDir>/jira-inbox.md`: applies approvals; send-backs, new CRs and drift are written to the inbox file (removed when nothing is pending; no timestamps, so an unchanged inbox gives no diff).
+2. `jira.mjs import --only-label jelt-new --no-label`: brings in the issues the BA labeled `jelt-new` as drafts. `--no-label` because the IDs are only final once the PR is merged; the next `push` adds the `jelt-sl` labels.
+3. If anything changed, it commits to the `jelt-sl/jira-sync` branch and opens or updates a PR.
+
+Both commands are idempotent until a developer acts: send-backs stay in the inbox until `ack`, new CRs until a local CR has their key. When a merged PR brings `jira-inbox.md`, run `ba-sync` as usual: `pull` returns the same items as JSON and the next scheduled run removes the file.
 
 ## 5. Common errors
 

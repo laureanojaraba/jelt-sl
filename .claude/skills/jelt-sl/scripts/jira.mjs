@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // jelt-sl <-> Jira Cloud sync (REST v2/v3, no dependencies).
-//   check | push [IDs...] [--all] [--review] [--columns] | pull | import [--jql "<JQL>"] [--dry-run] [--no-label]
+//   check | push [IDs...] [--all] [--review] [--columns] | pull [--inbox <file>] | import [--jql "<JQL>"] [--only-label <label>] [--dry-run] [--no-label]
 //   ack <KEY> --cr <CR-xxx> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +33,7 @@ const token = process.env.JIRA_API_TOKEN;
 const L = cfg.jira.labels;
 
 const commands = { check, push, pull, import: importIssues, ack, transition, comment };
-if (!commands[cmd]) die('Usage: node jira.mjs check | push [IDs...] [--all] [--review] [--columns] | pull | import [--jql "<JQL>"] [--dry-run] [--no-label] | ack <KEY> --cr <CR> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"');
+if (!commands[cmd]) die('Usage: node jira.mjs check | push [IDs...] [--all] [--review] [--columns] | pull [--inbox <file>] | import [--jql "<JQL>"] [--only-label <label>] [--dry-run] [--no-label] | ack <KEY> --cr <CR> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"');
 if (!baseUrl || !email || !token) die('missing JIRA_BASE_URL / JIRA_EMAIL / JIRA_API_TOKEN (in the environment or in .jelt-sl/.env)');
 if (cmd !== 'check' && !cfg.jira.projectKey) die('missing jira.projectKey in .jelt-sl/config.json');
 
@@ -316,15 +316,52 @@ async function pull() {
   }
   state.lastPull = new Date().toISOString();
   saveState(root, state);
+  if (args.inbox) writeInbox(String(args.inbox), result);
   console.log(JSON.stringify(result, null, 2));
+}
+
+// --inbox <file>: for the scheduled sync (CI), where nobody reads the JSON. Writes what still needs a person
+// (send-backs, new CRs, drift) as Markdown, with no timestamps so an unchanged inbox gives no diff.
+// With nothing pending, the file is removed.
+function writeInbox(file, r) {
+  const p = path.resolve(root, file);
+  if (!r.changes.length && !r.newCRs.length && !r.drift.length) {
+    if (fs.existsSync(p)) fs.unlinkSync(p);
+    return;
+  }
+  const one = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const md = ['# Jira inbox', '', '> Written by the scheduled Jira sync. A developer processes it with `/jelt-sl ba-sync`;',
+    '> the next sync removes what has been handled.', ''];
+  if (r.changes.length) {
+    md.push('## Sent back by the BA (to turn into CRs)', '');
+    for (const c of r.changes) {
+      md.push(`- **${c.key}**${c.id ? ` (${c.id})` : ''} — ${one(c.summary)}`);
+      for (const k of c.comments) md.push(`  - ${one(k.author)}: ${one(k.body)}`);
+    }
+    md.push('');
+  }
+  if (r.newCRs.length) {
+    md.push('## New change requests from Jira', '');
+    for (const c of r.newCRs) md.push(`- **${c.key}** — ${one(c.summary)}${c.reporter ? ` (by ${one(c.reporter)})` : ''}`);
+    md.push('');
+  }
+  if (r.drift.length) {
+    md.push('## Columns moved by hand in Jira', '', '| Issue | Local status | Expected column | Jira column |', '|---|---|---|---|');
+    for (const d of r.drift) md.push(`| ${d.key} (${d.id}) | ${d.local} | ${d.expected} | ${d.jira} |`);
+    md.push('');
+  }
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, md.join('\n'));
 }
 
 // Imports existing project issues (not managed by jelt-sl) as local artifacts.
 // Meant for repos and projects already under way: Epic -> epic, Bug -> bug, Story/Task/other -> story.
 async function importIssues() {
   const P = cfg.jira.projectKey;
+  // --only-label <label>: only issues the BA marked for jelt-sl (used by the scheduled sync).
+  const only = args['only-label'] ? `AND labels = "${args['only-label']}" ` : '';
   const jql = args.jql ||
-    `project = ${P} AND issuetype != Subtask AND (labels is EMPTY OR labels not in ("${L.managed}", "${L.cr}")) ORDER BY key`;
+    `project = ${P} AND issuetype != Subtask ${only}AND (labels is EMPTY OR labels not in ("${L.managed}", "${L.cr}")) ORDER BY key`;
   const pointsField = await storyPointsField();
   const fields = ['summary', 'issuetype', 'status', 'parent', 'labels', 'priority', ...(pointsField ? [pointsField] : [])];
   const issues = await searchAll(jql, fields);

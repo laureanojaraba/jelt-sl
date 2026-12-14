@@ -86,6 +86,8 @@ Review `CLAUDE.md` and commit `.claude/`, `.jelt-sl/config.json` and `CLAUDE.md`
 
 ## 5. Your day-to-day by role
 
+> **One page per role:** [BA / Product Owner](roles/BA-PO.md) (no code or GitHub needed) · [QA](roles/QA.md) · [Developer](roles/DEV.md). Share them with your team.
+>
 > **Golden rule:** always start by typing your role (`/ba`, `/dev` or `/qa`). Claude tells you what's pending and which command to use.
 >
 > **Before asking for something, use the [prompt template](PROMPT-TEMPLATE.md)** (optional, but it gives better results).
@@ -102,6 +104,7 @@ Review `CLAUDE.md` and commit `.claude/`, `.jelt-sl/config.json` and `CLAUDE.md`
 3. `/dev build HU-001`: Claude writes the unit tests first, then the code (TDD). Several agents work in parallel (backend and frontend at the same time). Only doing one part? `/dev build HU-001 backend`.
 4. `/dev deliver HU-001`: runs the tests, reviews the code, prepares the PR and hands it to QA. **Claude never commits or pushes without asking you.**
 5. QA rejected it? It shows up in your `/dev`: `/dev fix HU-001`.
+6. Small technical change with no story (refactor, dependency update, config)? `/dev quick "<description>"`. It keeps tests, review and a light `TASK-001` record, but skips the BA. If the change affects what users see, Claude suggests a story instead.
 
 ### QA
 1. `/qa`: you see what Dev delivered.
@@ -144,7 +147,21 @@ Without Jira everything works locally. With Jira, the BA reviews and approves fr
 
 **The BA in Jira:** tickets waiting for review have the `ba-review` label. To approve, comment `/approve`. To send back, comment `/changes <what to change>`. Don't edit the ticket description: it gets overwritten.
 
+**The BA asks for new work in Jira:** they create the ticket as usual and add the label `jelt-new`. It comes in as a `draft` story (or epic or bug) on the next sync.
+
 **Jira unavailable?** `/ba approve HU-001 --local` approves locally, and the next `/ba sync` pushes it to Jira.
+
+### Scheduled Jira sync
+
+With it, the BA can work **only in Jira** and nobody has to remember to sync. A GitHub Action runs every hour: it applies approvals, brings in the tickets labeled `jelt-new`, and opens (or updates) a pull request with the changes for a developer to review and merge. Send-backs and new change requests are listed in `jelt/jira-inbox.md`; a developer turns them into change requests with `/jelt-sl ba-sync`.
+
+Setup, once per project (needs GitHub; on GitLab or others, run the same commands in your CI):
+1. Install with the flag: `bash jelt-sl/install.sh /path/to/your-project --with-sync`. This adds `.github/workflows/jelt-sync.yml`. The skill must be installed in the project (not with `--user`) and committed.
+2. In GitHub → your repo → **Settings → Secrets and variables → Actions**, add three secrets: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (the same values as your `.jelt-sl/.env`; use a bot or service account if you can).
+3. In **Settings → Actions → General → Workflow permissions**, tick **Allow GitHub Actions to create and approve pull requests**.
+4. Commit and push. Test it from the **Actions** tab → *jelt-sl Jira sync* → **Run workflow**.
+
+Change the schedule in the `cron:` line of the workflow (times are UTC). Note: pull requests opened by this workflow don't trigger other workflows (a GitHub rule); push an empty commit to the branch if your CI must run on them.
 
 ## 7. Troubleshooting
 

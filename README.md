@@ -15,6 +15,7 @@ A set of Claude Code commands that takes a customer idea all the way to tested c
 | 📘 **[User guide](docs/GUIDE.md)** | Install, set up and work step by step by role |
 | 📋 **[Command cheat sheet](docs/COMMANDS.md)** | Every command on one page |
 | ✍️ **[Prompt template](docs/PROMPT-TEMPLATE.md)** | How to ask Claude for work (with examples) |
+| 👥 **Guides by role** | [BA / Product Owner](docs/roles/BA-PO.md) (no code or GitHub needed) · [QA](docs/roles/QA.md) · [Developer](docs/roles/DEV.md) |
 
 ## Quick install
 
@@ -42,6 +43,7 @@ On Windows, use `install.ps1` (see the [guide](docs/GUIDE.md#3-install)). Then, 
 | **Full process** | `/jelt-sl`: PRD, epics, stories, plans, bugs, change requests, reviews and Jira integration |
 | **Agents** | `planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer` and `qa-engineer` work in parallel |
 | **Stack detection** | Detects your project's language, framework and test commands |
+| **Without the full process** | `/dev quick` for small technical changes without a story; the BA can work only in Jira, with a [scheduled sync](docs/GUIDE.md#scheduled-jira-sync) |
 | **Extras** | `/refine` (idea → clear request), plus `/feature`, `/bugfix` and `/review` for projects without the full process |
 
 ## Structure
@@ -51,7 +53,9 @@ On Windows, use `install.ps1` (see the [guide](docs/GUIDE.md#3-install)). Then, 
   skills/   ba · dev · qa · jelt-sl · refine · feature · bugfix · review
   agents/   planner · implementer · test-runner · code-reviewer · story-writer · qa-engineer
 templates/CLAUDE.md   project context (filled in automatically by /jelt-sl init)
-docs/                 guide, cheat sheet and prompt template
+templates/github/     scheduled Jira sync workflow (install.sh --with-sync)
+docs/                 guide, cheat sheet, prompt template
+docs/roles/           one guide per role: BA-PO · QA · DEV
 install.sh · install.ps1
 ```
 
