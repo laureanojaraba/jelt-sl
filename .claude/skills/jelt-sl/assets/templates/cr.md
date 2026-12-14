@@ -10,18 +10,18 @@ updated: {{date}}
 ---
 # {{id}} — {{title}}
 
-## Origen
-<!-- Quién lo pide (BA, cliente, equipo), clave Jira, fecha. -->
+## Origin
+<!-- Who asks for it (BA, customer, team), Jira key, date. -->
 
-## Feedback original
+## Original feedback
 > 
 
-## Interpretación
-<!-- Qué cambia exactamente, en términos verificables. -->
+## Interpretation
+<!-- What exactly changes, in verifiable terms. -->
 
-## Impacto
-| Artefacto | Cambio |
+## Impact
+| Artifact | Change |
 |---|---|
 
-## Decisión
-<!-- accepted / rejected + motivo. -->
+## Decision
+<!-- accepted / rejected + reason. -->

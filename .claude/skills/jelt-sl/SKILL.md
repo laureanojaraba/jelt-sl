@@ -1,46 +1,46 @@
 ---
 name: jelt-sl
-description: Ciclo de vida de desarrollo (SDLC) completo y reutilizable para cualquier proyecto nuevo o existente, en cualquier lenguaje (PHP, Python, JS/TS, .NET, Java, Go, Ruby, Dart, Rust…) y de tipo frontend, backend, fullstack o móvil (con auditoría de repos e importación de tickets de Jira), con documentos versionados en el repo (PRD, TRD, personas, épicas, historias, change requests, bugs, test-specs, planes, revisiones) e integración bidireccional con Jira para que un Business Analyst revise, apruebe o devuelva tickets con feedback. Úsalo siempre que el usuario escriba /jelt-sl, mencione jelt o jelt-sl, quiera arrancar un proyecto nuevo "con proceso", escribir o refinar requisitos/PRD/historias de usuario/criterios de aceptación, planificar o implementar una historia, procesar feedback o change requests del BA, sincronizar tickets con Jira, triar bugs, o pregunte "¿cuál es el siguiente paso?" en un proyecto que tenga carpeta .jelt-sl/.
+description: Complete, reusable software development lifecycle (SDLC) for any new or existing project, in any language (PHP, Python, JS/TS, .NET, Java, Go, Ruby, Dart, Rust…) and of any type (frontend, backend, fullstack or mobile), with repo audits and Jira ticket import, versioned documents in the repo (PRD, TRD, personas, epics, stories, change requests, bugs, test specs, plans, reviews) and two-way Jira integration so a Business Analyst can review, approve or send back tickets with feedback. Use it whenever the user types /jelt-sl, mentions jelt or jelt-sl, wants to start a new project "with a process", write or refine requirements/PRD/user stories/acceptance criteria, plan or implement a story, process BA feedback or change requests, sync tickets with Jira, triage bugs, or asks "what's the next step?" in a project that has a .jelt-sl/ folder.
 ---
 
-# jelt-sl — SDLC con revisión de Business Analyst
+# jelt-sl — SDLC with Business Analyst review
 
-jelt-sl convierte una idea en software siguiendo un flujo trazable: **requisitos → historias → revisión del BA en Jira → plan → código con TDD → verificación → revisión**. Todo vive como Markdown en el repo (fuente de verdad) y Jira es la ventana del BA.
+jelt-sl turns an idea into software through a traceable flow: **requirements → stories → BA review in Jira → plan → TDD code → verification → review**. Everything lives as Markdown in the repo (the source of truth), and Jira is the BA's window into it.
 
-La razón de este diseño: el BA no lee el repo, y el código no debería construirse sobre requisitos que nadie de negocio validó. Por eso las historias pasan por Jira antes de implementarse, y cada devolución del BA se convierte en un Change Request (CR) trazable en lugar de un cambio silencioso.
+Why this design: the BA doesn't read the repo, and code shouldn't be built on requirements no one on the business side has validated. That's why stories go through Jira before they're implemented, and every piece of BA feedback becomes a traceable Change Request (CR) instead of a silent change.
 
-## Herramientas
+## Tools
 
-Cuatro scripts sin dependencias. Ejecútalos desde la raíz del proyecto.
+Four dependency-free scripts. Run them from the project root.
 
-**Node 18+ es una herramienta del skill, no un requisito del proyecto:** el proyecto puede estar en cualquier lenguaje y no necesita Node. Solo hace falta Node instalado en la máquina de quien usa el skill, como hace falta git. Si `node --version` falla, ver "Sin Node" al final.
+**Node 18+ is a tool of the skill, not a project requirement:** the project can be in any language and doesn't need Node. Node only has to be installed on the machine of whoever uses the skill, just like git. If `node --version` fails, see "Without Node" at the end.
 
-`<skill>` es el directorio de este SKILL.md: `.claude/skills/jelt-sl` si el skill está en el repo, o `~/.claude/skills/jelt-sl` si está instalado para el usuario. Compruébalo una vez por sesión (por ejemplo, `ls .claude/skills/jelt-sl/scripts`) y usa esa ruta en todos los comandos.
+`<skill>` is the directory of this SKILL.md: `.claude/skills/jelt-sl` if the skill lives in the repo, or `~/.claude/skills/jelt-sl` if it's installed for the user. Check once per session (for example `ls .claude/skills/jelt-sl/scripts`) and use that path in every command.
 
-| Script | Para qué |
+| Script | Purpose |
 |---|---|
-| `node <skill>/scripts/jelt.mjs init\|status\|hint\|new\|set` | Crear proyecto, ver estado, siguiente paso, crear artefactos con ID y plantilla, cambiar frontmatter |
-| `node <skill>/scripts/jira.mjs check\|push\|pull\|import\|ack\|transition\|comment` | Sincronizar con Jira e importar tickets existentes |
-| `node <skill>/scripts/audit.mjs [ruta] [--out <md>] [--json]` | Auditoría de solo lectura de un repo existente (no requiere `init`) |
-| `node <skill>/scripts/stack.mjs [ruta] [--write] [--claude-md] [--json]` | Detecta lenguaje, framework, tipo (frontend/backend/fullstack/móvil) y los comandos de build, lint y pruebas por área. `--write` lo guarda en `config.stack`; `--claude-md` genera las secciones Stack, Commands y Repository map de CLAUDE.md |
+| `node <skill>/scripts/jelt.mjs init\|status\|hint\|new\|set` | Create the project, show status, next step, create artifacts with an ID and template, change front matter |
+| `node <skill>/scripts/jira.mjs check\|push\|pull\|import\|ack\|transition\|comment` | Sync with Jira and import existing tickets |
+| `node <skill>/scripts/audit.mjs [path] [--out <md>] [--json]` | Read-only audit of an existing repo (doesn't need `init`) |
+| `node <skill>/scripts/stack.mjs [path] [--write] [--claude-md] [--json]` | Detects language, framework, type (frontend/backend/fullstack/mobile) and the build, lint and test commands per area. `--write` saves it to `config.stack`; `--claude-md` generates the Stack, Commands and Repository map sections of CLAUDE.md |
 
-Usa siempre `jelt.mjs new` para crear artefactos (asigna el ID siguiente y aplica la plantilla) y luego edita el archivo creado. Usa `jelt.mjs set <ID> status=<estado>` para cambiar estados: así el historial y `hint` se mantienen coherentes.
+Always use `jelt.mjs new` to create artifacts (it assigns the next ID and applies the template), then edit the created file. Use `jelt.mjs set <ID> status=<status>` to change statuses, so the history and `hint` stay consistent.
 
-## Multi-lenguaje y áreas
+## Multi-language and areas
 
-- **Stack:** `config.stack` (generado por `stack.mjs --write` en `init` o `audit`) guarda el tipo de proyecto y, por **área** (`backend`, `frontend`, `mobile`, o `backend-api`, `backend-worker`… si hay varias del mismo tipo), su carpeta, lenguaje, framework y comandos (`unit`, `integration`, `e2e`, `lint`, `build`, `unitOne`). CLAUDE.md muestra lo mismo de forma legible para los agentes. Si el usuario corrige un comando a mano en `config.stack`, marca esa área con `"manual": true` para que una nueva detección no lo pise.
-- **Pruebas por stack:** `references/stacks.md` dice qué herramienta usar para unit, integration y e2e en cada lenguaje y cómo escribir las líneas Verify. Léelo al escribir AC (`story`), al planificar pruebas (`test-spec`) y cuando `stack.mjs` marque algo como "sin detectar".
-- **Áreas por historia:** el plan asigna `areas: [backend, frontend]` a la historia. Dev puede construir por área (`/dev build HU-001 frontend`); `built: [...]` registra las áreas terminadas y `/dev deliver` exige que estén todas. La bandeja de Dev se filtra por área (`hint --role dev --area frontend`) para equipos con especialistas. Con Jira, cada historia lleva las etiquetas `area-<área>`.
+- **Stack:** `config.stack` (generated by `stack.mjs --write` during `init` or `audit`) stores the project type and, per **area** (`backend`, `frontend`, `mobile`, or `backend-api`, `backend-worker`… when there are several of the same kind), its folder, language, framework and commands (`unit`, `integration`, `e2e`, `lint`, `build`, `unitOne`). CLAUDE.md shows the same in a readable form for the agents. If the user fixes a command by hand in `config.stack`, mark that area with `"manual": true` so a new detection doesn't overwrite it.
+- **Tests per stack:** `references/stacks.md` says which tool to use for unit, integration and e2e in each language and how to write the Verify lines. Read it when writing AC (`story`), planning tests (`test-spec`) and whenever `stack.mjs` reports something as "not detected".
+- **Areas per story:** the plan assigns `areas: [backend, frontend]` to the story. Dev can build one area at a time (`/dev build HU-001 frontend`); `built: [...]` records the finished areas and `/dev deliver` requires all of them. The Dev inbox can be filtered by area (`hint --role dev --area frontend`) for teams with specialists. With Jira, each story gets `area-<area>` labels.
 
 ## Roles: `/ba`, `/dev`, `/qa`
 
-El trabajo se reparte en tres roles, cada uno con su skill y su bandeja (`jelt.mjs hint --role ba|dev|qa`). Cada rol solo mueve sus estados; el trabajo pasa de uno a otro por el estado de la historia:
+Work is split into three roles, each with its own skill and inbox (`jelt.mjs hint --role ba|dev|qa`). Each role only moves its own statuses; work passes from one role to the next through the story's status:
 
-| Rol | Skill | Hace | Estados que mueve |
+| Role | Skill | Does | Statuses it moves |
 |---|---|---|---|
-| Business Analyst / Product Owner | `/ba` | PRD, épicas, historias, AC, aprobación, cambios | `draft`, `ba-review`, `approved`, `changes-requested`, `cancelled`; CRs |
-| Developer | `/dev` | Plan, código, pruebas **unitarias**, revisión, PR | `planned`, `in-progress`, `verifying`; bugs hasta `fixed` |
-| Quality Assurance | `/qa` | Plan de pruebas, pruebas de **integración y E2E**, bugs, aprobación final | `done`, `qa-rejected`; bugs `verified`, `closed` |
+| Business Analyst / Product Owner | `/ba` | PRD, epics, stories, AC, approval, changes | `draft`, `ba-review`, `approved`, `changes-requested`, `cancelled`; CRs |
+| Developer | `/dev` | Plan, code, **unit** tests, code review, PR | `planned`, `in-progress`, `verifying`; bugs up to `fixed` |
+| Quality Assurance | `/qa` | Test plan, **integration and E2E** tests, bugs, final sign-off | `done`, `qa-rejected`; bugs `verified`, `closed` |
 
 ```
 /ba approve ─▶ approved ─▶ /dev plan ─▶ /dev build ─▶ /dev deliver ─▶ verifying ─▶ /qa test ─▶ /qa approve ─▶ done
@@ -48,100 +48,100 @@ El trabajo se reparte en tres roles, cada uno con su skill y su bandeja (`jelt.m
                                              └──────── /dev fix ◀── qa-rejected ◀── /qa reject
 ```
 
-Cada AC lleva líneas `Verify:` etiquetadas: `[unit]` (Dev) y `[integration]` o `[e2e]` (QA).
+Each AC carries typed `Verify:` lines: `[unit]` (Dev) and `[integration]` or `[e2e]` (QA).
 
-Si el usuario invoca `/jelt-sl` directamente, puede hacer cualquier fase. Aun así, respeta la separación: avisa si alguien va a aprobar su propio código como QA, o a implementar una historia sin aprobar.
+If the user calls `/jelt-sl` directly, they can run any phase. Still, respect the separation: warn when someone is about to sign off their own code as QA, or to implement a story that isn't approved.
 
-## Orquestación: jelt-sl dirige, los agentes ejecutan
+## Orchestration: jelt-sl leads, agents execute
 
-En las fases con trabajo pesado (audit, prd brownfield, story, test-spec, plan, implement, verify, review, bug), jelt-sl actúa como **orquestador**: delega en subagentes (`planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer`, `qa-engineer`, `Explore`) y se queda con las decisiones, los estados y Jira. Las fases de decisión (ba-sync, cr, refine, reconcile) no se delegan.
+In the heavy phases (audit, brownfield prd, story, test-spec, plan, implement, verify, review, bug), jelt-sl acts as the **orchestrator**: it delegates to subagents (`planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer`, `qa-engineer`, `Explore`) and keeps the decisions, the statuses and Jira for itself. Decision phases (ba-sync, cr, refine, reconcile) are not delegated.
 
-Reglas que no se rompen:
-1. **Solo el orquestador ejecuta `jelt.mjs` y `jira.mjs`.** Si varios agentes van a escribir artefactos, crea antes los archivos con `new`, uno a uno, para que los IDs no choquen.
-2. **Cada subagente recibe un prompt de traspaso completo**: no ve esta conversación. Usa las plantillas de `references/orchestration.md` §3.
-3. **Dos agentes en paralelo nunca tocan el mismo archivo**: reparte por las áreas del "Repository map" de CLAUDE.md.
-4. **Verificar → corregir tiene un máximo de 3 vueltas.** Después te detienes y explicas qué falla.
+Rules that are never broken:
+1. **Only the orchestrator runs `jelt.mjs` and `jira.mjs`.** If several agents will write artifacts, create the files first with `new`, one at a time, so IDs don't collide.
+2. **Every subagent gets a complete hand-off prompt**: it can't see this conversation. Use the templates in `references/orchestration.md` §3.
+3. **Two parallel agents never touch the same file**: split by the areas in the "Repository map" of CLAUDE.md.
+4. **Verify → fix loops are capped at 3 rounds.** After that, stop and explain what is failing.
 
-Lee `references/orchestration.md` antes de la primera fase que delegue en la sesión. Si no hay agentes en `.claude/agents/`, haz el trabajo tú mismo: el proceso es el mismo.
+Read `references/orchestration.md` before the first delegating phase of the session. If there are no agents in `.claude/agents/`, do the work yourself: the process is the same.
 
-## Relación con otros skills del kit
+## Other skills in the kit
 
-- `/refinar <pedido>` convierte una idea vaga en un pedido estructurado. En un proyecto jelt-sl, ese pedido (plantilla GOAL / WHERE / DETAILS / CONSTRAINTS / DONE WHEN) alimenta `story` (trabajo nuevo), `cr` (cambio a algo aprobado) o `bug`.
-- `/feature` y `/bugfix` detectan `.jelt-sl/` y redirigen a este skill para que nada se construya fuera del proceso.
-- `/review` sirve para una revisión rápida del diff en cualquier momento. La revisión formal de una épica es la fase `review` de este skill.
+- `/refine <request>` turns a vague idea into a structured request. In a jelt-sl project, that request (template GOAL / WHERE / DETAILS / CONSTRAINTS / DONE WHEN) feeds `story` (new work), `cr` (a change to something approved) or `bug`.
+- `/feature` and `/bugfix` detect `.jelt-sl/` and redirect to this skill so nothing gets built outside the process.
+- `/review` is for a quick diff review at any time. The formal review of an epic is this skill's `review` phase.
 
-## Estructura en el proyecto
+## Project layout
 
 ```
-.jelt-sl/config.json        # nombre, idioma, perfil, config de Jira (versionado)
-.jelt-sl/.env               # credenciales Jira (NO versionado)
-.jelt-sl/state.json         # última sincronización (NO versionado)
+.jelt-sl/config.json        # name, language, profile, Jira config (committed)
+.jelt-sl/.env               # Jira credentials (NOT committed)
+.jelt-sl/state.json         # last sync (NOT committed)
 jelt/prd.md trd.md personas.md
-jelt/epicas/EP-001-*.md   historias/HU-001-*.md   cambios/CR-001-*.md   bugs/BUG-001-*.md
-jelt/planes/PLAN-001-*.md   pruebas/QA-001-*.md   revisiones/REV-001-*.md
+jelt/epics/EP-001-*.md   stories/HU-001-*.md   changes/CR-001-*.md   bugs/BUG-001-*.md
+jelt/plans/PLAN-001-*.md   test-specs/QA-001-*.md   reviews/REV-001-*.md
 ```
 
-IDs: `EP` épica · `HU` historia de usuario · `CR` change request · `BUG` · `PLAN` · `QA` especificación de pruebas · `REV` revisión. La carpeta raíz se puede cambiar con `docsDir` en la config.
+IDs: `EP` epic · `HU` user story · `CR` change request · `BUG` · `PLAN` · `QA` test spec · `REV` review. The root folder can be changed with `docsDir` in the config, and the subfolders with `dirs`. Projects created before version 1.0 keep their original folder names (`epicas`, `historias`, `cambios`, `planes`, `pruebas`, `revisiones`): the scripts detect it on their own.
 
-## Estados
+## Statuses
 
-- **Épica / Historia:** `draft → ba-review → approved → planned → in-progress → verifying → done` (también `changes-requested`, `qa-rejected`, `cancelled`). `verifying` significa "entregada por Dev, en manos de QA"; `qa-rejected` vuelve a Dev con un BUG enlazado.
-- **CR:** `proposed → accepted → refined → done` o `rejected`
+- **Epic / Story:** `draft → ba-review → approved → planned → in-progress → verifying → done` (also `changes-requested`, `qa-rejected`, `cancelled`). `verifying` means "delivered by Dev, now with QA"; `qa-rejected` goes back to Dev with a linked BUG.
+- **CR:** `proposed → accepted → refined → done` or `rejected`
 - **Bug:** `open → triaged → in-progress → fixed → verified → closed`
 
-**Aprobación local:** cuando el BA aprueba sin Jira (Jira caído, sin acceso o proyecto sin Jira), la historia lleva `approval: local`, `approved_by` y `approved_at`. El siguiente `jira.mjs push` deja constancia en el ticket y la marca `approval: local-synced`. Así un proyecto puede empezar en local y pasar a Jira después sin perder quién aprobó qué.
+**Local approval:** when the BA approves without Jira (Jira down, no access, or a project without Jira), the story gets `approval: local`, `approved_by` and `approved_at`. The next `jira.mjs push` records it on the ticket and sets `approval: local-synced`. That way a project can start locally and move to Jira later without losing who approved what.
 
-Si `jira.enabled` y `requireBaApproval` son true, **no implementes una historia que no esté `approved`**. Si el usuario insiste, avisa del riesgo, deja constancia en el historial de la historia y continúa.
+If `jira.enabled` and `requireBaApproval` are true, **don't implement a story that isn't `approved`**. If the user insists, warn about the risk, record it in the story's history and continue.
 
-## Comandos
+## Commands
 
-El usuario puede invocar `/jelt-sl <comando>` o pedirlo en lenguaje natural. Si no dice qué hacer, ejecuta `status` + `hint` y propón el siguiente paso.
+The user can call `/jelt-sl <command>` or ask in plain language. If they don't say what to do, run `status` + `hint` and propose the next step.
 
-| Comando | Fase | Detalle |
+| Command | Phase | Detail |
 |---|---|---|
-| `audit` | Diagnóstico (brownfield) | `audit.mjs --out jelt/auditoria-<fecha>.md` + interpretación: riesgos, deuda, recomendaciones |
-| `init` | Arranque | `jelt.mjs init --name <n>`; pregunta idioma y perfil (`standard` o `lite`); ofrece configurar Jira |
-| `jira-import` | Arranque (brownfield) | `jira.mjs import --dry-run`, confirmar y `import`; luego refinar lo importado |
-| `status` / `hint` | Navegación | Resume el estado y sugiere el siguiente paso |
-| `prd` | Especificación | Entrevista (greenfield) o extracción desde código (brownfield) |
-| `trd` | Especificación técnica | Arquitectura, stack, integraciones, estrategia de tests, ADRs |
-| `personas` | Usuarios | 2–4 personas, solo lo útil para escribir historias |
-| `epic` | Descomposición | Épicas desde el PRD |
-| `story` | Historias | Historias INVEST con AC Given/When/Then y línea `Verify:` |
-| `ba-review` | Revisión BA | `jira.mjs push <IDs> --review` |
-| `ba-sync` | Feedback BA | `jira.mjs pull` → aprobaciones, devoluciones → CRs, y columnas movidas a mano (drift) |
-| `cr` / `refine` | Cambios | Registrar un CR y aplicarlo a PRD/épicas/historias |
-| `bug` | Incidencias | Registrar, triar, corregir con test de regresión |
-| `test-spec` | QA | Matriz AC → test por épica |
-| `plan` | Diseño | Plan de implementación por historia |
-| `implement` | Construcción | TDD guiado por los AC |
-| `verify` | Calidad | Ejecuta las líneas `Verify:`; solo pasa a `done` si todas pasan |
-| `review` | Revisión | Revisión de épica con hallazgos y veredicto |
-| `reconcile` | Mantenimiento | Corrige estados incoherentes entre docs, código y Jira |
+| `audit` | Diagnosis (brownfield) | `audit.mjs --out jelt/audit-<date>.md` + interpretation: risks, debt, recommendations |
+| `init` | Start | `jelt.mjs init --name <n>`; asks for language and profile (`standard` or `lite`); detects the stack; offers to set up Jira |
+| `jira-import` | Start (brownfield) | `jira.mjs import --dry-run`, confirm, then `import`; then refine what was imported |
+| `status` / `hint` | Navigation | Summarizes the status and suggests the next step |
+| `prd` | Specification | Interview (greenfield) or extraction from code (brownfield) |
+| `trd` | Technical specification | Architecture, stack, integrations, test strategy, ADRs |
+| `personas` | Users | 2–4 personas, only what helps write stories |
+| `epic` | Breakdown | Epics from the PRD |
+| `story` | Stories | INVEST stories with Given/When/Then AC and `Verify:` lines |
+| `ba-review` | BA review | `jira.mjs push <IDs> --review` |
+| `ba-sync` | BA feedback | `jira.mjs pull` → approvals, send-backs → CRs, and columns moved by hand (drift) |
+| `cr` / `refine` | Changes | Record a CR and apply it to the PRD/epics/stories |
+| `bug` | Issues | Record, triage, fix with a regression test |
+| `test-spec` | QA | AC → test matrix per epic |
+| `plan` | Design | Implementation plan per story |
+| `implement` | Build | TDD driven by the AC |
+| `verify` | Quality | Runs the `Verify:` lines; only moves to `done` if they all pass |
+| `review` | Review | Epic review with findings and a verdict |
+| `reconcile` | Maintenance | Fixes inconsistent statuses between docs, code and Jira |
 
-Las fases marcadas como delegables en `references/orchestration.md` §2 usan subagentes. Las instrucciones detalladas de cada fase están en `references/phases.md`. Léelo antes de ejecutar una fase por primera vez en la sesión. Para todo lo relacionado con Jira (configuración, convenciones para el BA, resolución de errores) lee `references/jira.md`.
+The phases marked as delegable in `references/orchestration.md` §2 use subagents. Detailed instructions for each phase are in `references/phases.md`. Read it before running a phase for the first time in the session. For anything related to Jira (setup, conventions for the BA, troubleshooting) read `references/jira.md`.
 
-## Repos existentes (brownfield)
+## Existing repos (brownfield)
 
-Orden recomendado: `audit` → `init` → `prd` y `trd` brownfield (con la auditoría como base) → `jira-import` si el equipo ya usa Jira → refinar lo importado → seguir el ciclo normal con el trabajo nuevo. No documentes retroactivamente todo el sistema historia por historia: lo existente queda descrito en el PRD y el TRD, y el ciclo jelt-sl se aplica a lo que cambia.
+Recommended order: `audit` → `init` → brownfield `prd` and `trd` (based on the audit) → `jira-import` if the team already uses Jira → refine what was imported → follow the normal cycle for new work. Don't retroactively document the whole system story by story: what exists is described in the PRD and the TRD, and the jelt-sl cycle applies to what changes.
 
-## Perfil lite
+## Lite profile
 
-Con `profile: lite` el flujo se reduce a PRD → historias → implement → verify: sin TRD, personas, test-spec ni review formal. Es útil para prototipos. La revisión del BA sigue aplicándose si Jira está activo.
+With `profile: lite` the flow is reduced to PRD → stories → implement → verify: no TRD, personas, test spec or formal review. Useful for prototypes. BA review still applies if Jira is enabled.
 
-## Principios
+## Principles
 
-- **Pregunta, no inventes.** En PRD, TRD y CRs, si falta información de negocio, pregunta al usuario (máximo 3–5 preguntas por tanda) y registra lo no resuelto en "Preguntas abiertas".
-- **Trazabilidad.** Todo cambio de requisitos actualiza la tabla "Historial" del artefacto y cita su origen (CR, clave Jira).
-- **Idioma.** Escribe los documentos en `config.language`. El código, sus identificadores y comentarios van en inglés salvo que el proyecto ya use otra convención.
-- **Pequeño y verificable.** Una historia debe poder implementarse y verificarse en una sesión. Si no, divídela.
-- **Secretos fuera del repo.** Credenciales en `.jelt-sl/.env` o en el `.env` de la app, nunca en los documentos ni en Jira.
-- **Muestra el progreso.** Al terminar cada fase, ejecuta `jelt.mjs hint` y di cuál es el siguiente paso.
-- **Cierra cada fase con un resumen fijo:** qué se hizo (IDs), estados que cambiaron, qué queda pendiente del usuario o del BA, y el siguiente paso de `hint`.
+- **Ask, don't invent.** In the PRD, TRD and CRs, if business information is missing, ask the user (at most 3–5 questions per round) and record anything unresolved under "Open questions".
+- **Traceability.** Every requirements change updates the artifact's "History" table and cites its origin (CR, Jira key).
+- **Language.** Write documents in `config.language`. Section headings of the templates stay as they are. Code, identifiers and comments are in English unless the project already uses another convention.
+- **Small and verifiable.** A story must be implementable and verifiable in one session. If not, split it.
+- **Secrets out of the repo.** Credentials go in `.jelt-sl/.env` or the app's `.env`, never in documents or in Jira.
+- **Show progress.** When a phase ends, run `jelt.mjs hint` and say what the next step is.
+- **Close every phase with a fixed summary:** what was done (IDs), statuses that changed, what is pending from the user or the BA, and the next step from `hint`.
 
-## Sin Node
+## Without Node
 
-Si la máquina no tiene Node 18+, lo recomendable es instalarlo (es solo para el skill). Si no es posible:
-- `new`, `set`, `status` y `hint` se pueden hacer a mano: crea el archivo desde `assets/templates/<tipo>.md` con el siguiente ID libre de su carpeta (rellena `{{id}}`, `{{title}}`, `{{date}}`…) y cambia el frontmatter editando el archivo. Respeta los mismos estados y el "Historial".
-- `stack.mjs`: deduce el stack leyendo los manifiestos y usa `references/stacks.md` para los comandos.
-- `jira.mjs` no tiene sustituto manual. Usa un conector de Jira si lo hay, o trabaja con aprobaciones locales y sincroniza cuando haya Node.
+If the machine doesn't have Node 18+, the recommendation is to install it (it's only for the skill). If that isn't possible:
+- `new`, `set`, `status` and `hint` can be done by hand: create the file from `assets/templates/<type>.md` with the next free ID in its folder (fill in `{{id}}`, `{{title}}`, `{{date}}`…) and change the front matter by editing the file. Keep the same statuses and the "History" table.
+- `stack.mjs`: work out the stack by reading the manifests and use `references/stacks.md` for the commands.
+- `jira.mjs` has no manual substitute. Use a Jira connector if there is one, or work with local approvals and sync once Node is available.

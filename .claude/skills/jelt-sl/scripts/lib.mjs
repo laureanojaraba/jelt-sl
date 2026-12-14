@@ -1,4 +1,4 @@
-// Utilidades compartidas de jelt-sl: config, frontmatter, artefactos e IDs.
+// Shared jelt-sl utilities: config, front matter, artifacts and IDs.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -7,25 +7,36 @@ import { fileURLToPath } from 'node:url';
 export const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CONFIG_DIR = '.jelt-sl';
 
-// IDs con formato PREFIJO-NNN (EP-001, HU-012...).
+// IDs with the PREFIX-NNN format (EP-001, HU-012...).
 export const TYPES = {
-  epic: { prefix: 'EP', dir: 'epicas' },
-  story: { prefix: 'HU', dir: 'historias' },
-  cr: { prefix: 'CR', dir: 'cambios' },
+  epic: { prefix: 'EP', dir: 'epics' },
+  story: { prefix: 'HU', dir: 'stories' },
+  cr: { prefix: 'CR', dir: 'changes' },
   bug: { prefix: 'BUG', dir: 'bugs' },
-  plan: { prefix: 'PLAN', dir: 'planes' },
-  testspec: { prefix: 'QA', dir: 'pruebas' },
-  review: { prefix: 'REV', dir: 'revisiones' },
+  plan: { prefix: 'PLAN', dir: 'plans' },
+  testspec: { prefix: 'QA', dir: 'test-specs' },
+  review: { prefix: 'REV', dir: 'reviews' },
 };
+
+// Folder names used by projects created before 1.0. A config without "dirs" is one of those projects,
+// so it keeps these names and nothing has to be moved.
+export const LEGACY_DIRS = {
+  epic: 'epicas', story: 'historias', cr: 'cambios', bug: 'bugs', plan: 'planes', testspec: 'pruebas', review: 'revisiones',
+};
+
+// Folder of a type in this project.
+export function dirOf(cfg, type) {
+  return cfg.dirs?.[type] || TYPES[type].dir;
+}
 
 const ID_RE = /^([A-Z]+)-(\d+)/;
 
 export const DEFAULT_CONFIG = {
   name: '',
-  language: 'es',
+  language: 'en',
   docsDir: 'jelt',
   profile: 'standard', // standard | lite
-  // Rama desde la que salen y a la que vuelven las historias (p. ej. develop en un flujo develop → staging → main).
+  // Branch stories start from and merge back into (e.g. develop in a develop → staging → main flow).
   git: { integrationBranch: 'main', branches: {} },
   requireBaApproval: true,
   jira: {
@@ -64,7 +75,7 @@ export function findRoot(start = process.cwd()) {
 
 export function requireRoot() {
   const root = findRoot();
-  if (!root) die('no se encontró .jelt-sl/config.json. Ejecuta primero: node <skill>/scripts/jelt.mjs init');
+  if (!root) die('.jelt-sl/config.json not found. Run first: node <skill>/scripts/jelt.mjs init');
   return root;
 }
 
@@ -78,7 +89,9 @@ function deepMerge(base, over) {
 
 export function loadConfig(root) {
   const raw = JSON.parse(readText(path.join(root, CONFIG_DIR, 'config.json')));
-  return deepMerge(DEFAULT_CONFIG, raw);
+  const cfg = deepMerge(DEFAULT_CONFIG, raw);
+  if (!raw.dirs) cfg.dirs = { ...LEGACY_DIRS }; // project created before 1.0
+  return cfg;
 }
 
 export function saveConfig(root, cfg) {
@@ -94,7 +107,7 @@ export function saveState(root, state) {
   fs.writeFileSync(path.join(root, CONFIG_DIR, 'state.json'), JSON.stringify(state, null, 2) + '\n');
 }
 
-// Carga .jelt-sl/.env (KEY=VALUE) sin pisar variables ya definidas.
+// Loads .jelt-sl/.env (KEY=VALUE) without overriding variables that are already set.
 export function loadEnv(root) {
   const f = path.join(root, CONFIG_DIR, '.env');
   if (!fs.existsSync(f)) return;
@@ -114,11 +127,11 @@ export function parseValue(v) {
   if (v.startsWith('[') && v.endsWith(']')) {
     return v.slice(1, -1).split(',').map((s) => parseValue(s)).filter((s) => s !== '');
   }
-  // formatValue escribe con JSON.stringify los valores con caracteres especiales: se leen igual.
+  // formatValue writes values with special characters using JSON.stringify: read them back the same way.
   if (v.startsWith('"') && v.endsWith('"')) {
-    try { return JSON.parse(v); } catch { /* no era JSON: se quitan las comillas sin más */ }
+    try { return JSON.parse(v); } catch { /* not JSON: just strip the quotes */ }
   }
-  // Solo se quitan comillas que envuelven TODO el valor (no la final de 'Login: "rápido"').
+  // Only strip quotes that wrap the WHOLE value (not the closing one of 'Login: "fast"').
   const m = v.match(/^(["'])(.*)\1$/);
   return m ? m[2] : v;
 }
@@ -154,7 +167,7 @@ export function listArtifacts(root, cfg, onlyType) {
   const out = [];
   for (const [type, def] of Object.entries(TYPES)) {
     if (onlyType && type !== onlyType) continue;
-    const dir = docsPath(root, cfg, def.dir);
+    const dir = docsPath(root, cfg, dirOf(cfg, type));
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.md')).sort()) {
       const file = path.join(dir, f);
@@ -214,7 +227,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--')) {
-      // --clave=valor admite "=" dentro del valor (p. ej. --jql="project = ABC").
+      // --key=value allows "=" inside the value (e.g. --jql="project = ABC").
       const eq = a.indexOf('=');
       const k = eq === -1 ? a.slice(2) : a.slice(2, eq);
       const v = eq === -1 ? undefined : a.slice(eq + 1);

@@ -1,39 +1,39 @@
 ---
 name: qa
-description: Rol Quality Assurance en proyectos jelt-sl. Diseña el plan de pruebas por épica, escribe y ejecuta pruebas de integración y E2E sobre lo que entrega Dev, registra bugs y aprueba o rechaza historias. Úsalo cuando el usuario escriba /qa o actúe como QA (probar, test E2E, integración, bug, aprobar o rechazar una entrega).
-argument-hint: "[plan|test|bug|approve|reject] [ID] [texto]"
+description: Quality Assurance role in jelt-sl projects. Designs the test plan per epic, writes and runs integration and E2E tests on what Dev delivers, records bugs and approves or rejects stories. Use it when the user types /qa or acts as QA (test, E2E, integration, bug, approve or reject a delivery).
+argument-hint: "[plan|test|bug|approve|reject] [ID] [text]"
 ---
 # /qa: Quality Assurance
 
-Entrada: `$ARGUMENTS`. La primera palabra es el subcomando; el resto, sus argumentos.
+Input: `$ARGUMENTS`. The first word is the subcommand; the rest are its arguments.
 
-Vista por rol sobre `jelt-sl`: usa sus scripts, fases (`references/phases.md`) y orquestación (`references/orchestration.md`). Requiere `.jelt-sl/config.json`.
-`J` = `node <skill jelt-sl>/scripts/jelt.mjs`, `JI` = `node <skill jelt-sl>/scripts/jira.mjs`.
+A role view on top of `jelt-sl`: it uses its scripts, phases (`references/phases.md`) and orchestration (`references/orchestration.md`). Requires `.jelt-sl/config.json`. Talk to the user in the language they write in.
+`J` = `node <jelt-sl skill>/scripts/jelt.mjs`, `JI` = `node <jelt-sl skill>/scripts/jira.mjs`.
 
-## Tu responsabilidad
-Confirmar que lo entregado cumple los AC desde el punto de vista del usuario: **pruebas de integración y E2E** (`Verify: [integration]` / `[e2e]`), registro de bugs y decisión final. **No** corriges código de producción ni cambias AC: los defectos van a Dev y las dudas de requisitos al BA.
-Estados que puedes mover: `verifying → done` o `verifying → qa-rejected`; bugs `fixed → verified → closed` o `fixed → in-progress` si sigue fallando.
+## Your responsibility
+Confirm that what was delivered meets the AC from the user's point of view: **integration and E2E tests** (`Verify: [integration]` / `[e2e]`), bug reports and the final decision. You **don't** fix production code or change AC: defects go to Dev and requirement questions go to the BA.
+Statuses you can move: `verifying → done` or `verifying → qa-rejected`; bugs `fixed → verified → closed`, or `fixed → in-progress` if it still fails.
 
-## Subcomandos
+## Subcommands
 
-| Subcomando | Qué hace |
+| Subcommand | What it does |
 |---|---|
-| *(vacío)* | Bandeja: `J hint --role qa`. |
-| `plan <EP>` | Fase `test-spec` (con las herramientas del stack, ver `references/stacks.md`): matriz AC → prueba con tipo (unit / integration / e2e) y responsable (Dev / QA). Con varias épicas, un `story-writer` en modo QA por épica. Marca los AC no verificables y pásalos al BA. |
-| `test <ID> [unit\|integration\|e2e]` | Ver abajo. Sin tipo: integration + e2e, y comprueba que las `[unit]` de Dev siguen en verde. |
-| `bug <descripción>` | `J new bug "<título>" [--story <ID>]` con pasos, esperado vs actual, entorno y severidad (`J set BUG-x severity=…`). Con Jira: `JI push BUG-x`. Queda `open` para Dev. |
-| `approve <ID>` | Historia: `J set <ID> status=done`, fila en "Historial" (`QA OK: AC1..ACn · <tipos>`) y, con Jira, `JI push <ID>` + `JI comment <ID> "QA OK: …"`. Si el proyecto usa PRs, recuerda que la PR debe estar fusionada. Bug: `fixed → verified` (y `closed` si el usuario lo confirma). |
-| `reject <ID> <motivo>` | Crea un BUG enlazado con el motivo y la evidencia, `J set <ID> status=qa-rejected` y fila en "Historial". Con Jira: `JI push <ID> <BUG>` (etiqueta `qa-rejected`). Vuelve a la bandeja de Dev. |
+| *(empty)* | Inbox: `J hint --role qa`. |
+| `plan <EP>` | `test-spec` phase (with the stack's tools, see `references/stacks.md`): AC → test matrix with type (unit / integration / e2e) and owner (Dev / QA). With several epics, one `story-writer` in QA mode per epic. Flag AC that can't be verified and pass them to the BA. |
+| `test <ID> [unit\|integration\|e2e]` | See below. No type: integration + e2e, and check that Dev's `[unit]` tests are still green. |
+| `bug <description>` | `J new bug "<title>" [--story <ID>]` with steps, expected vs actual, environment and severity (`J set BUG-x severity=…`). With Jira: `JI push BUG-x`. It stays `open` for Dev. |
+| `approve <ID>` | Story: `J set <ID> status=done`, a row in "History" (`QA OK: AC1..ACn · <types>`) and, with Jira, `JI push <ID>` + `JI comment <ID> "QA OK: …"`. If the project uses PRs, remind the user the PR must be merged. Bug: `fixed → verified` (and `closed` if the user confirms). |
+| `reject <ID> <reason>` | Create a linked BUG with the reason and the evidence, `J set <ID> status=qa-rejected` and a row in "History". With Jira: `JI push <ID> <BUG>` (`qa-rejected` label). It goes back to Dev's inbox. |
 
-## `test`: probar una entrega
-1. Comprueba que la historia está `verifying` (o el bug `fixed`). Si no, explica de quién es el turno.
-2. 🤖 `qa-engineer` con: la ruta de la historia, sus AC literales con las líneas `Verify: [integration]`/`[e2e]`, el tipo pedido, sus `areas` y, de cada área, la carpeta de pruebas y los comandos `integration`/`e2e`/`start` de `config.stack`. Si el área no tiene herramienta de E2E, aplica "Sin herramienta de E2E" de `references/stacks.md`: propón una al usuario y no la instales por tu cuenta.
-3. 🤖 En paralelo, `test-runner` solo con las líneas `Verify: [unit]` (regresión de lo de Dev).
-4. Con los informes:
-   - Todo ✅ → propone `/qa approve <ID>`.
-   - Algún ❌ → muestra los defectos y propone `/qa reject <ID> <motivo>` (un BUG por defecto independiente).
-   - AC no verificables → pregunta abierta para el BA en la historia.
-   La decisión final de aprobar o rechazar la confirma el usuario.
+## `test`: testing a delivery
+1. Check the story is `verifying` (or the bug is `fixed`). If not, explain whose turn it is.
+2. 🤖 `qa-engineer` (template 3.7) with: the story path, its literal AC with the `Verify: [integration]`/`[e2e]` lines, the requested type, its `areas` and, for each area, the test folder and the `integration`/`e2e`/`start` commands from `config.stack`. If the area has no E2E tool, apply "No E2E tool" from `references/stacks.md`: propose one to the user and don't install it on your own.
+3. 🤖 In parallel, `test-runner` with only the `Verify: [unit]` lines (regression of Dev's work).
+4. With the reports:
+   - All ✅ → propose `/qa approve <ID>`.
+   - Any ❌ → show the defects and propose `/qa reject <ID> <reason>` (one BUG per independent defect).
+   - AC that can't be verified → an open question for the BA in the story.
+   The user confirms the final decision to approve or reject.
 
-## Al terminar
-Resume resultados por AC, bugs creados y estados. Ejecuta `J hint --role qa`.
+## When done
+Summarize results per AC, bugs created and statuses. Run `J hint --role qa`.

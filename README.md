@@ -42,13 +42,13 @@ On Windows, use `install.ps1` (see the [guide](docs/GUIDE.md#3-install)). Then, 
 | **Full process** | `/jelt-sl`: PRD, epics, stories, plans, bugs, change requests, reviews and Jira integration |
 | **Agents** | `planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer` and `qa-engineer` work in parallel |
 | **Stack detection** | Detects your project's language, framework and test commands |
-| **Extras** | `/refinar` (idea → clear request), plus `/feature`, `/bugfix` and `/review` for projects without the full process |
+| **Extras** | `/refine` (idea → clear request), plus `/feature`, `/bugfix` and `/review` for projects without the full process |
 
 ## Structure
 
 ```
 .claude/
-  skills/   ba · dev · qa · jelt-sl · refinar · feature · bugfix · review
+  skills/   ba · dev · qa · jelt-sl · refine · feature · bugfix · review
   agents/   planner · implementer · test-runner · code-reviewer · story-writer · qa-engineer
 templates/CLAUDE.md   project context (filled in automatically by /jelt-sl init)
 docs/                 guide, cheat sheet and prompt template

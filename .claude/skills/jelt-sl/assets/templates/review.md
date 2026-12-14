@@ -6,17 +6,17 @@ status: open
 verdict:
 updated: {{date}}
 ---
-# {{id}} — Revisión: {{title}}
+# {{id}} — Review: {{title}}
 
-## Alcance revisado
+## Scope reviewed
 
-## Hallazgos
-| # | Severidad | Archivo:línea | Descripción | Acción |
+## Findings
+| # | Severity | File:line | Description | Action |
 |---|---|---|---|---|
 
-## Cobertura de AC
-| Historia | AC cumplidos | Pendientes |
+## AC coverage
+| Story | AC met | Pending |
 |---|---|---|
 
-## Veredicto
+## Verdict
 <!-- approved / changes-needed -->

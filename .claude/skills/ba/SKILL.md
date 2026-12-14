@@ -1,42 +1,42 @@
 ---
 name: ba
-description: Rol Business Analyst / Product Owner en proyectos jelt-sl. Define qué necesita el cliente, el PRD, épicas, historias y criterios de aceptación, y aprueba o devuelve requisitos. Úsalo cuando el usuario escriba /ba o actúe como BA/PO (requisitos, historias, criterios de aceptación, aprobar, cambios de alcance).
-argument-hint: "[new|stories|review|approve|reject|change|sync|status] [ID] [texto]"
+description: Business Analyst / Product Owner role in jelt-sl projects. Defines what the customer needs, the PRD, epics, stories and acceptance criteria, and approves or sends back requirements. Use it when the user types /ba or acts as a BA/PO (requirements, stories, acceptance criteria, approvals, scope changes).
+argument-hint: "[new|stories|review|approve|reject|change|sync|status] [ID] [text]"
 ---
 # /ba: Business Analyst / Product Owner
 
-Entrada: `$ARGUMENTS`. La primera palabra es el subcomando; el resto, sus argumentos.
+Input: `$ARGUMENTS`. The first word is the subcommand; the rest are its arguments.
 
-Este skill es una **vista por rol** sobre `jelt-sl`: usa sus scripts, plantillas, fases (`references/phases.md`) y reglas de orquestación (`references/orchestration.md`). Antes de nada, comprueba que existe `.jelt-sl/config.json`; si no, ofrece `/jelt-sl init` (o `/jelt-sl audit` en un repo existente).
-`J` = `node <skill jelt-sl>/scripts/jelt.mjs`, `JI` = `node <skill jelt-sl>/scripts/jira.mjs`.
+This skill is a **role view** on top of `jelt-sl`: it uses its scripts, templates, phases (`references/phases.md`) and orchestration rules (`references/orchestration.md`). First, check that `.jelt-sl/config.json` exists; if not, offer `/jelt-sl init` (or `/jelt-sl audit` in an existing repo). Talk to the user in the language they write in.
+`J` = `node <jelt-sl skill>/scripts/jelt.mjs`, `JI` = `node <jelt-sl skill>/scripts/jira.mjs`.
 
-## Tu responsabilidad
-Qué se construye y por qué. **No** escribes código ni pruebas, no planificas la implementación y no cambias estados de Dev o QA.
-Estados que puedes mover: `draft`, `ba-review`, `approved`, `changes-requested`, `cancelled` (historias y épicas); CR `proposed → accepted/rejected → refined → done`.
+## Your responsibility
+What gets built and why. You **don't** write code or tests, don't plan the implementation and don't change Dev or QA statuses.
+Statuses you can move: `draft`, `ba-review`, `approved`, `changes-requested`, `cancelled` (stories and epics); CR `proposed → accepted/rejected → refined → done`.
 
-## Subcomandos
+## Subcommands
 
-| Subcomando | Qué hace |
+| Subcommand | What it does |
 |---|---|
-| *(vacío)* | Bandeja: `J hint --role ba`. Resume y propone el primer elemento. |
-| `new <idea>` | Del pedido del cliente al requisito. Sin PRD: fase `prd` (entrevista, máx. 3–5 preguntas por tanda). Con PRD: añade la funcionalidad al PRD (fila en "Historial") y crea la épica (`epic`). Si la idea es vaga, estructúrala antes con la plantilla de `/refinar`. |
-| `stories <EP>` | Fase `story` para esa épica (sin argumento: todas las épicas sin historias). Delega en `story-writer` (en paralelo si hay varias épicas). Revisa INVEST y que cada AC tenga `Verify: [unit]` y, si es visible para el usuario, `[integration]` o `[e2e]`. |
-| `review <IDs>` | Envía a revisión: con Jira, `JI push <IDs> --review`; sin Jira, `J set <ID> status=ba-review`. |
-| `approve <ID> [--local]` | Ver "Aprobación". |
-| `reject <ID> <motivo>` | Devuelve a borrador con feedback: crea un CR (`J new cr … --story <ID>`) con el motivo literal, `J set <ID> status=changes-requested` y, con Jira, `JI ack`. |
-| `change <texto o ID>` | Cambio de alcance sobre algo ya aprobado: fases `cr` + `refine`. Si afecta a una historia ya implementada, crea el rework como historia nueva. |
-| `sync` | Con Jira: `JI pull` (aprobaciones, devoluciones, CRs nuevos, drift) y `JI push` de las aprobaciones locales pendientes. |
-| `status` | Avance por épica: `J status` agrupado por épica, con % de historias `done` y lo bloqueado en cada rol. |
+| *(empty)* | Inbox: `J hint --role ba`. Summarize it and propose the first item. |
+| `new <idea>` | From the customer's request to a requirement. No PRD yet: `prd` phase (interview, at most 3–5 questions per round). With a PRD: add the feature to the PRD (a row in "History") and create the epic (`epic`). If the idea is vague, structure it first with the `/refine` template. |
+| `stories <EP>` | `story` phase for that epic (no argument: every epic without stories). Delegate to `story-writer` (in parallel if there are several epics). Check INVEST and that each AC has `Verify: [unit]` and, if user-visible, `[integration]` or `[e2e]`. |
+| `review <IDs>` | Send for review: with Jira, `JI push <IDs> --review`; without Jira, `J set <ID> status=ba-review`. |
+| `approve <ID> [--local]` | See "Approval". |
+| `reject <ID> <reason>` | Send back to draft with feedback: create a CR (`J new cr … --story <ID>`) with the literal reason, `J set <ID> status=changes-requested` and, with Jira, `JI ack`. |
+| `change <text or ID>` | Scope change on something already approved: `cr` + `refine` phases. If it affects a story that's already implemented, create the rework as a new story. |
+| `sync` | With Jira: `JI pull` (approvals, send-backs, new CRs, drift) and `JI push` of the pending local approvals. |
+| `status` | Progress by epic: `J status` grouped by epic, with the % of `done` stories and what is blocked in each role. |
 
-## Aprobación (Jira primero, local como alternativa)
-- **Con Jira activo (modo normal):** la aprobación se hace **en Jira** con un comentario `/aprobar` (o `/cambios <motivo>`). Después, `/ba sync` la trae al repo. Si el usuario escribe `/ba approve <ID>` sin `--local`, recuérdaselo y pregunta si Jira no está disponible.
-- **Jira no disponible** (caído, sin acceso, sin licencia todavía) o `--local`:
-  1. Comprueba que la historia tiene AC completos con sus líneas Verify.
-  2. Obtén el nombre del aprobador: el que dé el usuario o `git config user.name`.
-  3. `J set <ID> status=approved approval=local approved_by="<nombre>" approved_at=<YYYY-MM-DD>`.
-  4. Añade una fila a su "Historial": `| fecha | Aprobada en local por <nombre> | pendiente de sincronizar con Jira |`.
-  5. Con Jira configurado, el siguiente `JI push` deja la aprobación como comentario en el ticket y pasa a `approval=local-synced`. Sin Jira, queda registrada en el repo y se sube cuando se active Jira (`JI push --all`).
-- **Proyecto sin Jira (`jira.enabled=false`):** todas las aprobaciones son locales con el mismo procedimiento. Al migrar a Jira (u otra plataforma), los campos `approval`, `approved_by` y `approved_at` conservan quién aprobó y cuándo.
+## Approval (Jira first, local as a fallback)
+- **With Jira enabled (normal mode):** approval happens **in Jira** with an `/approve` comment (or `/changes <reason>`). Then `/ba sync` brings it into the repo. If the user types `/ba approve <ID>` without `--local`, remind them of this and ask whether Jira is unavailable.
+- **Jira unavailable** (down, no access, no license yet) or `--local`:
+  1. Check that the story has complete AC with their Verify lines.
+  2. Get the approver's name: the one the user gives or `git config user.name`.
+  3. `J set <ID> status=approved approval=local approved_by="<name>" approved_at=<YYYY-MM-DD>`.
+  4. Add a row to its "History": `| date | Approved locally by <name> | pending Jira sync |`.
+  5. With Jira configured, the next `JI push` posts the approval as a comment on the ticket and sets `approval=local-synced`. Without Jira, it stays recorded in the repo and is pushed once Jira is enabled (`JI push --all`).
+- **Project without Jira (`jira.enabled=false`):** every approval is local, with the same procedure. When migrating to Jira (or another platform), the `approval`, `approved_by` and `approved_at` fields keep who approved what and when.
 
-## Al terminar
-Resume qué cambió (IDs y estados), qué queda pendiente para Dev (`/dev`) y ejecuta `J hint --role ba`.
+## When done
+Summarize what changed (IDs and statuses), what is now pending for Dev (`/dev`), and run `J hint --role ba`.

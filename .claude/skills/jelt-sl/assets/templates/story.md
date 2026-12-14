@@ -11,26 +11,25 @@ updated: {{date}}
 ---
 # {{id}} — {{title}}
 
-**Como** <persona>, **quiero** <acción>, **para** <beneficio>.
+**As a** <persona>, **I want** <action>, **so that** <benefit>.
 
-## Criterios de aceptación
-### AC1 — <nombre>
-- **Dado** 
-- **Cuando** 
-- **Entonces** 
-- Verify: [unit] <comando o test unitario> (Dev)
-- Verify: [e2e] <comando o test E2E/integración> (QA; usa [integration] o [e2e])
+## Acceptance criteria
+### AC1 — <name>
+- **Given** 
+- **When** 
+- **Then** 
+- Verify: [unit] <unit test command> (Dev)
+- Verify: [e2e] <E2E/integration test command> (QA; use [integration] or [e2e])
 
-## Notas técnicas
-<!-- Endpoints, componentes, datos, dependencias. -->
+## Technical notes
+<!-- Endpoints, components, data, dependencies. -->
 
-## Definición de Hecho
-- [ ] Verify [unit] en verde (Dev)
-- [ ] Revisión de código hecha (Dev)
-- [ ] Verify [integration]/[e2e] en verde (QA)
-- [ ] Documentación actualizada
+## Definition of Done
+- [ ] Verify [unit] green (Dev)
+- [ ] Code review done (Dev)
+- [ ] Verify [integration]/[e2e] green (QA)
 
-## Historial
-| Fecha | Cambio | Origen |
+## History
+| Date | Change | Origin |
 |---|---|---|
-| {{date}} | Creación | — |
+| {{date}} | Created | — |

@@ -6,34 +6,34 @@ updated: {{date}}
 ---
 # PRD — {{title}}
 
-## 1. Resumen y problema
-<!-- Qué problema resolvemos, para quién y por qué ahora. -->
+## 1. Summary and problem
+<!-- What problem we solve, for whom and why now. -->
 
-## 2. Objetivos y métricas de éxito
-| Objetivo | Métrica | Meta |
+## 2. Goals and success metrics
+| Goal | Metric | Target |
 |---|---|---|
 
-## 3. Usuarios y personas
-<!-- Referencia a personas.md si existe. -->
+## 3. Users and personas
+<!-- Reference personas.md if it exists. -->
 
-## 4. Alcance
-### Incluido (MVP)
-### Fuera de alcance
+## 4. Scope
+### Included (MVP)
+### Out of scope
 
-## 5. Funcionalidades
-<!-- Una sección por funcionalidad: descripción, prioridad (MoSCoW), reglas de negocio. -->
+## 5. Features
+<!-- One section per feature: description, priority (MoSCoW), business rules. -->
 
-## 6. Requisitos no funcionales
-<!-- Rendimiento, seguridad, accesibilidad, i18n, disponibilidad, costes. -->
+## 6. Non-functional requirements
+<!-- Performance, security, accessibility, i18n, availability, costs. -->
 
-## 7. Dependencias externas y restricciones
-<!-- APIs de terceros, licencias, límites de planes, legales. -->
+## 7. External dependencies and constraints
+<!-- Third-party APIs, licenses, plan limits, legal. -->
 
-## 8. Supuestos, riesgos y preguntas abiertas
-| # | Tipo | Descripción | Responsable |
+## 8. Assumptions, risks and open questions
+| # | Type | Description | Owner |
 |---|---|---|---|
 
-## 9. Historial de cambios
-| Fecha | Cambio | Origen (CR/feedback) |
+## 9. Change history
+| Date | Change | Origin (CR/feedback) |
 |---|---|---|
-| {{date}} | Versión inicial | — |
+| {{date}} | Initial version | — |

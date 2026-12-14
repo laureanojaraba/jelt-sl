@@ -1,47 +1,49 @@
 ---
 name: feature
-description: Implementa una funcionalidad completa con el proceso del equipo (plan → implementación en paralelo → tests → revisión). Úsalo cuando el usuario pida crear, añadir o desarrollar una funcionalidad nueva.
-argument-hint: "<descripción de la feature>"
+description: Implements a complete feature with the team process (plan → parallel implementation → tests → review). Use it when the user asks to create, add or build a new feature in a project that doesn't use jelt-sl.
+argument-hint: "<feature description>"
 ---
-# Feature: proceso completo
+# Feature: full process
 
-Pedido: $ARGUMENTS
+Request: $ARGUMENTS
 
-IMPORTANTE: los subagentes NO ven esta conversación. Cada vez que lances uno, pásale TODO lo que necesita: el pedido, el plan aprobado (o su parte), los contratos compartidos y su área asignada.
+Talk to the user in the language they write in.
 
-## Paso 0a: ¿Proyecto con jelt-sl?
-Si existe `.jelt-sl/config.json`, NO sigas este skill: usa el skill `jelt-sl`. El pedido entra como historia nueva (fase `story`), o como `cr` si cambia algo ya aprobado, y se implementa con sus fases `plan` → `implement` → `verify`. Así respeta la aprobación del BA y la trazabilidad. Díselo al usuario en una línea.
+IMPORTANT: subagents DON'T see this conversation. Every time you launch one, give it EVERYTHING it needs: the request, the approved plan (or its part of it), the shared contracts and its assigned area.
 
-## Paso 0b: ¿El pedido es claro?
-Si falta el objetivo o el criterio de terminado y no se puede deducir del código, haz como máximo 3 preguntas concretas y espera respuesta. Si es claro, sigue.
+## Step 0a: jelt-sl project?
+If `.jelt-sl/config.json` exists, DON'T follow this skill: use the `jelt-sl` skill (or the `/ba` → `/dev` → `/qa` roles). The request goes in as a new story (`story` phase), or as a `cr` if it changes something already approved, and it's implemented with the `plan` → `implement` → `verify` phases. That keeps the BA approval and traceability. Tell the user in one line.
 
-## Paso 1: Plan
-Lanza el agente `planner` con el pedido completo.
-Muestra al usuario un resumen del plan (áreas, archivos, contratos, riesgos) y ESPERA su aprobación o ajustes. No implementes sin aprobación.
+## Step 0b: Is the request clear?
+If the goal or the done criteria are missing and can't be worked out from the code, ask at most 3 concrete questions and wait for the answer. If it's clear, go on.
 
-## Paso 2: Implementación en paralelo
-Para cada área del plan que pueda ir en paralelo, lanza un agente `implementer` A LA VEZ (en el mismo mensaje), pasando a cada uno:
-- el pedido original,
-- su "Tarea por área" del plan, copiada completa,
-- los "Contratos compartidos" completos,
-- la lista de archivos o carpetas que puede tocar (su área) y la advertencia de que hay otros agentes en las demás áreas.
-Las áreas que dependen de otras se lanzan después de que estas terminen.
-Si un implementer reporta "Pendiente fuera de mi área", resuélvelo tú o asígnalo al implementer de esa área.
+## Step 1: Plan
+Launch the `planner` agent with the full request.
+Show the user a summary of the plan (areas, files, contracts, risks) and WAIT for approval or adjustments. Don't implement without approval.
 
-## Paso 3: Verificación (bucle, máximo 3 vueltas)
-1. Lanza `test-runner`.
-2. Si sale ❌ ROJO: corrige los fallos (tú mismo si son pequeños, o con un `implementer` de esa área) y vuelve a 1.
-3. Si tras 3 vueltas sigue en rojo: detente y explica al usuario qué falla y por qué.
+## Step 2: Parallel implementation
+For each plan area that can run in parallel, launch an `implementer` agent AT THE SAME TIME (in the same message), giving each one:
+- the original request,
+- its "Tasks by area" section of the plan, copied in full,
+- the complete "Shared contracts",
+- the list of files or folders it may touch (its area), the commands of its area (from CLAUDE.md), and the warning that other agents are working on the other areas.
+Areas that depend on others are launched after those are finished.
+If an implementer reports "Pending outside my area", resolve it yourself or assign it to that area's implementer.
 
-## Paso 4: Revisión
-Lanza `code-reviewer`. Corrige los hallazgos 🔴. Los 🟡 corrígelos si son sencillos; si no, déjalos listados.
-Si corregiste algo, vuelve a lanzar `test-runner` una vez.
+## Step 3: Verification (loop, at most 3 rounds)
+1. Launch `test-runner`.
+2. If it comes back ❌ RED: fix the failures (yourself if they're small, or with an `implementer` for that area) and go back to 1.
+3. If it's still red after 3 rounds: stop and explain to the user what fails and why.
 
-## Paso 5: Entrega
-Responde al usuario con:
-- **Qué se hizo** (por área, 1-2 líneas cada una)
-- **Archivos** cambiados
-- **Tests:** resultado final
-- **Revisión:** veredicto y hallazgos pendientes
-- **Decisiones y dependencias nuevas** a tener en cuenta
-- **Mensaje de commit sugerido** (no hagas commit salvo que te lo pidan)
+## Step 4: Review
+Launch `code-reviewer`. Fix the 🔴 findings. Fix the 🟡 ones if they're simple; otherwise leave them listed.
+If you fixed anything, run `test-runner` once more.
+
+## Step 5: Delivery
+Reply to the user with:
+- **What was done** (per area, 1-2 lines each)
+- **Files** changed
+- **Tests:** final result
+- **Review:** verdict and pending findings
+- **Decisions and new dependencies** to keep in mind
+- **Suggested commit message** (don't commit unless asked)

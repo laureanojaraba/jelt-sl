@@ -6,27 +6,27 @@ updated: {{date}}
 ---
 # TRD — {{title}}
 
-## 1. Arquitectura
-<!-- Diagrama (mermaid) de componentes y flujo de datos. -->
+## 1. Architecture
+<!-- Mermaid diagram of components and data flow. -->
 
-## 2. Stack y justificación
-| Capa | Tecnología | Por qué |
+## 2. Stack and rationale
+| Layer | Technology | Why |
 |---|---|---|
 
-## 3. Modelo de datos
+## 3. Data model
 
-## 4. Integraciones externas
-<!-- API, autenticación, límites, caché, plan B si falla. -->
+## 4. External integrations
+<!-- API, authentication, limits, caching, fallback if it fails. -->
 
-## 5. Contratos de API propios
+## 5. Own API contracts
 
-## 6. Seguridad y gestión de secretos
+## 6. Security and secrets management
 
-## 7. Estrategia de pruebas
-<!-- Unitarias, integración, e2e; herramientas; umbral de cobertura. -->
+## 7. Test strategy
+<!-- Unit, integration, e2e; tools; coverage threshold. -->
 
-## 8. Entornos, CI/CD y despliegue
+## 8. Environments, CI/CD and deployment
 
-## 9. Decisiones de arquitectura (ADR)
-| # | Decisión | Alternativas | Motivo |
+## 9. Architecture decisions (ADR)
+| # | Decision | Alternatives | Reason |
 |---|---|---|---|

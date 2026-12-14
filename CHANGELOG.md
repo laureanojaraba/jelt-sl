@@ -23,8 +23,14 @@ First public release of the kit. Built on top of the original `jelt-sl` skill (S
 - `references/orchestration.md`: orchestrator rules, phase → agent table and hand-off prompt templates.
 - Only the orchestrator runs `jelt.mjs` / `jira.mjs`, and it creates files before delegating, so parallel agents never get duplicate IDs.
 
+### English everywhere
+- Skills, agents, templates, references and script messages are in English. Claude still answers in the language the user writes in.
+- The original `/refinar` skill is now `/refine`.
+- New projects use English folders (`epics`, `stories`, `changes`, `bugs`, `plans`, `test-specs`, `reviews`) and `language: en`. Projects created before 1.0 (no `dirs` in `config.json`) keep their Spanish folders automatically.
+- ID prefixes (`EP`, `HU`, `CR`, `BUG`…) and the Jira description footer are unchanged, so already-synced issues are not rewritten. Jira comments accept `/approve` and `/changes` (and still `/aprobar` and `/cambios`).
+
 ### Prompting
-- `/refinar` and `docs/PROMPT-TEMPLATE.md` share the same template (GOAL / WHERE / DETAILS / CONSTRAINTS / DONE WHEN).
+- `/refine` and `docs/PROMPT-TEMPLATE.md` share the same template (GOAL / WHERE / DETAILS / CONSTRAINTS / DONE WHEN).
 
 ### Fixes to the original scripts
 - `lib.mjs`: titles containing `:` and quotes gained extra backslashes on every save.
@@ -32,6 +38,9 @@ First public release of the kit. Built on top of the original `jelt-sl` skill (S
 - `jelt.mjs`: titles starting with `[` were read as lists. Front matter values are now quoted when needed.
 - `lib.mjs`: `--key=value` truncated the value at the second `=` (e.g. `--jql="project = ABC"`).
 - `jira.mjs`: a change request with only `--epic` was not linked in Jira.
+- Agent `planner` could not write the PLAN file (no write tools). Fixed.
+- `jelt.mjs new` and `jira.mjs import` create the target folder if it is missing.
+- `stack.mjs` and `audit.mjs` give a clear error when the folder does not exist.
 - Templates `bug.md` and `plan.md` rebuilt (they came empty). `plan.md` now has "Tasks by area" and "Shared contracts".
 
 ### Known limitations

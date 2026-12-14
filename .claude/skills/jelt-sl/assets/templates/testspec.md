@@ -5,12 +5,12 @@ epic: {{epic}}
 status: draft
 updated: {{date}}
 ---
-# {{id}} — Especificación de pruebas: {{title}}
+# {{id}} — Test spec: {{title}}
 
-## Matriz AC → test
-| Historia | AC | Tipo | Test (archivo › nombre) | Estado |
-|---|---|---|---|---|
+## AC → test matrix
+| Story | AC | Type | Owner | Test (file › name) | Status |
+|---|---|---|---|---|---|
 
-## Datos de prueba y mocks
+## Test data and mocks
 
-## Fuera de alcance de las pruebas
+## Out of test scope

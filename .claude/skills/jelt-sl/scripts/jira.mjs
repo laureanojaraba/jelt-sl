@@ -1,23 +1,23 @@
 #!/usr/bin/env node
-// Sincronización jelt-sl <-> Jira Cloud (REST v2/v3, sin dependencias).
+// jelt-sl <-> Jira Cloud sync (REST v2/v3, no dependencies).
 //   check | push [IDs...] [--all] [--review] [--columns] | pull | import [--jql "<JQL>"] [--dry-run] [--no-label]
-//   ack <KEY> --cr <CR-xxx> | transition <ID|KEY> "<estado>" | comment <ID|KEY> "<texto>"
+//   ack <KEY> --cr <CR-xxx> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   TYPES, die, requireRoot, loadConfig, loadEnv, loadState, saveState, listArtifacts, findArtifact,
-  writeArtifact, stringifyFrontmatter, nextId, slugify, docsPath, hash, today, parseArgs,
+  writeArtifact, stringifyFrontmatter, nextId, slugify, docsPath, hash, today, parseArgs, dirOf,
 } from './lib.mjs';
 
-// Las constantes van antes del `await commands[cmd]()` de abajo: el módulo se ejecuta de arriba a abajo.
+// Constants go before the `await commands[cmd]()` below: the module runs top to bottom.
 const SYNCABLE = ['epic', 'story', 'bug', 'cr'];
 const MARKER = '[jelt-sl]';
-// Columna del tablero que corresponde a cada estado local (nombres en jira.statuses); el resto va a "todo".
+// Board column for each local status (names in jira.statuses); everything else goes to "todo".
 const COLUMN_BY_STATUS = {
   'in-progress': 'inProgress', verifying: 'inProgress', 'qa-rejected': 'inProgress', fixed: 'inProgress', accepted: 'inProgress', refined: 'inProgress',
   done: 'done', cancelled: 'done', verified: 'done', closed: 'done', rejected: 'done',
 };
-// Comandos del BA en comentarios. Jira puede anteponer espacios o envolver en formato.
+// BA commands in comments (English or Spanish). Jira may add leading spaces or wrap them in formatting.
 const APPROVE_RE = /^\W*\/(aprobar|aprobado|approve|approved)\b/i;
 const CHANGES_RE = /^\W*\/(cambios|changes)\b\s*([\s\S]*)$/i;
 
@@ -33,9 +33,9 @@ const token = process.env.JIRA_API_TOKEN;
 const L = cfg.jira.labels;
 
 const commands = { check, push, pull, import: importIssues, ack, transition, comment };
-if (!commands[cmd]) die('Uso: node jira.mjs check | push [IDs...] [--all] [--review] [--columns] | pull | import [--jql "<JQL>"] [--dry-run] [--no-label] | ack <KEY> --cr <CR> | transition <ID|KEY> "<estado>" | comment <ID|KEY> "<texto>"');
-if (!baseUrl || !email || !token) die('faltan JIRA_BASE_URL / JIRA_EMAIL / JIRA_API_TOKEN (en el entorno o en .jelt-sl/.env)');
-if (cmd !== 'check' && !cfg.jira.projectKey) die('falta jira.projectKey en .jelt-sl/config.json');
+if (!commands[cmd]) die('Usage: node jira.mjs check | push [IDs...] [--all] [--review] [--columns] | pull | import [--jql "<JQL>"] [--dry-run] [--no-label] | ack <KEY> --cr <CR> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"');
+if (!baseUrl || !email || !token) die('missing JIRA_BASE_URL / JIRA_EMAIL / JIRA_API_TOKEN (in the environment or in .jelt-sl/.env)');
+if (cmd !== 'check' && !cfg.jira.projectKey) die('missing jira.projectKey in .jelt-sl/config.json');
 
 try {
   await commands[cmd]();
@@ -60,16 +60,16 @@ async function api(method, url, body) {
 
 async function check() {
   const me = await api('GET', '/rest/api/2/myself');
-  console.log(`✔ Autenticado como ${me.displayName} (${me.emailAddress || email})`);
-  if (!cfg.jira.projectKey) return console.log('⚠ Configura jira.projectKey en .jelt-sl/config.json');
+  console.log(`✔ Authenticated as ${me.displayName} (${me.emailAddress || email})`);
+  if (!cfg.jira.projectKey) return console.log('⚠ Set jira.projectKey in .jelt-sl/config.json');
   const p = await api('GET', `/rest/api/2/project/${cfg.jira.projectKey}`);
-  console.log(`✔ Proyecto ${p.key}: ${p.name} (${p.style || p.projectTypeKey})`);
+  console.log(`✔ Project ${p.key}: ${p.name} (${p.style || p.projectTypeKey})`);
   const types = p.issueTypes.map((t) => t.name);
-  console.log(`  Tipos de issue: ${types.join(', ')}`);
+  console.log(`  Issue types: ${types.join(', ')}`);
   for (const [k, v] of Object.entries(cfg.jira.issueTypes)) {
     console.log(`  ${types.includes(v) ? '✔' : '✘'} ${k} -> "${v}"`);
   }
-  if (!cfg.jira.enabled) console.log('⚠ jira.enabled=false: ponlo en true para activar el flujo con el BA');
+  if (!cfg.jira.enabled) console.log('⚠ jira.enabled=false: set it to true to enable the BA workflow');
 }
 
 function remoteLink(a) {
@@ -88,13 +88,14 @@ function wantedLabels(a) {
   return labels;
 }
 
-// Campos que push envía a Jira y su hash (para detectar cambios locales).
+// Fields that push sends to Jira and their hash (to detect local changes).
 function remoteFields(a, pointsField) {
   const summary = `[${a.id}] ${a.data.title || a.id}`;
+  // The footer text stays as is (in Spanish): it's part of the hash, and changing it would rewrite every synced issue.
   const description = mdToWiki(a.body) + `\n\n----\n_Gestionado por jelt-sl · ${remoteLink(a)} · estado local: ${a.data.status}_`;
   const points = a.type === 'story' && a.data.points !== '' ? Number(a.data.points) : NaN;
   const extra = pointsField && Number.isFinite(points) ? { [pointsField]: points } : {};
-  // Las áreas solo entran en el hash si existen: así no cambian los hashes de issues ya sincronizados o importados.
+  // Areas only enter the hash when present, so hashes of issues already synced or imported don't change.
   const ar = areasOf(a);
   return { summary, description, extra, h: hash(summary, description, a.data.status, JSON.stringify(extra), ...(ar.length ? [ar.join(',')] : [])) };
 }
@@ -107,7 +108,7 @@ function columnFor(a) {
   return cfg.jira.statuses[COLUMN_BY_STATUS[a.data.status] || 'todo'];
 }
 
-// Mueve el issue a la columna de su estado local si no está ya en ella. Devuelve un texto para el log.
+// Moves the issue to its local status column if it isn't there yet. Returns a text for the log.
 async function syncColumn(a) {
   const target = columnFor(a);
   const issue = await api('GET', `/rest/api/2/issue/${a.data.jira}?fields=status`);
@@ -115,9 +116,9 @@ async function syncColumn(a) {
   if (current.toLowerCase() === target.toLowerCase()) return '';
   const { transitions } = await api('GET', `/rest/api/2/issue/${a.data.jira}/transitions`);
   const t = transitions.find((x) => [x.name, x.to?.name].some((n) => n?.toLowerCase() === target.toLowerCase()));
-  if (!t) return ` · ⚠ no hay transición "${current}" → "${target}"`;
+  if (!t) return ` · ⚠ no transition "${current}" → "${target}"`;
   await api('POST', `/rest/api/2/issue/${a.data.jira}/transitions`, { transition: { id: t.id } });
-  return ` · columna: ${current} → ${t.to?.name || target}`;
+  return ` · column: ${current} → ${t.to?.name || target}`;
 }
 
 async function push() {
@@ -126,9 +127,9 @@ async function push() {
     const ids = args._.slice(1).map((s) => s.toUpperCase());
     targets = targets.filter((a) => ids.includes(a.id.toUpperCase()));
   } else if (!args.all) {
-    die('indica IDs o --all');
+    die('give IDs or --all');
   }
-  // Las épicas primero para poder enlazar las historias como hijas.
+  // Epics first so stories can be linked as their children.
   targets.sort((x, y) => (x.type === 'epic' ? -1 : 0) - (y.type === 'epic' ? -1 : 0));
 
   const pointsField = await storyPointsField();
@@ -148,7 +149,7 @@ async function push() {
         labels: wantedLabels(a),
         ...extra,
       };
-      // Historia → hija de su épica. Bug/CR → enlace "Relates" a su historia o, si no tiene, a su épica.
+      // Story → child of its epic. Bug/CR → "Relates" link to its story or, if none, to its epic.
       const parentId = a.type === 'story' ? a.data.epic : a.data.story || a.data.epic;
       const parent = parentId && findArtifact(root, cfg, parentId);
       if (a.type === 'story' && parent?.data.jira) fields.parent = { key: parent.data.jira };
@@ -157,9 +158,9 @@ async function push() {
         created = await api('POST', '/rest/api/2/issue', { fields });
       } catch (e) {
         if (!fields.parent) throw e;
-        delete fields.parent; // proyectos antiguos sin "parent" para épicas
+        delete fields.parent; // old projects without "parent" for epics
         created = await api('POST', '/rest/api/2/issue', { fields });
-        console.log(`  ⚠ ${a.id}: no se pudo enlazar a la épica ${parent.data.jira}`);
+        console.log(`  ⚠ ${a.id}: could not link to epic ${parent.data.jira}`);
       }
       if (parent?.data.jira && a.type !== 'story') {
         await api('POST', '/rest/api/2/issueLink', {
@@ -167,24 +168,24 @@ async function push() {
         }).catch(() => {});
       }
       a.data.jira = created.key;
-      console.log(`+ ${a.id} -> ${created.key} creado`);
+      console.log(`+ ${a.id} -> ${created.key} created`);
     } else if (a.data.jira_hash !== h) {
       const issue = await api('GET', `/rest/api/2/issue/${a.data.jira}?fields=labels`);
       const keep = issue.fields.labels.filter((l) => ![L.review, L.approved, L.changes, L.rework, L.qa, L.qaRejected].includes(l) && !l.startsWith('area-'));
       const labels = [...new Set([...keep, ...wantedLabels(a)])];
       await api('PUT', `/rest/api/2/issue/${a.data.jira}`, { fields: { summary, description, labels, ...extra } });
-      console.log(`~ ${a.id} -> ${a.data.jira} actualizado`);
+      console.log(`~ ${a.id} -> ${a.data.jira} updated`);
     } else {
       const moved = args.columns ? await syncColumn(a) : '';
-      console.log(`= ${a.id} -> ${a.data.jira} sin cambios${moved}`);
+      console.log(`= ${a.id} -> ${a.data.jira} unchanged${moved}`);
       continue;
     }
     const moved = await syncColumn(a);
     if (moved) console.log(`  ${a.id}${moved}`);
-    // Marca el inicio de cada ronda de revisión: los comandos del BA se leen a partir de aquí.
+    // Marks the start of each review round: BA commands are read from here on.
     if (enteringReview) {
       await api('POST', `/rest/api/2/issue/${a.data.jira}/comment`, {
-        body: `${MARKER} Enviado a revisión. Responde con un comentario: */aprobar* o */cambios <qué cambiar>*.`,
+        body: `${MARKER} Sent for review. Reply with a comment: */approve* or */changes <what to change>*.`,
       });
     }
     await syncLocalApproval(a);
@@ -194,20 +195,20 @@ async function push() {
   }
 }
 
-// Aprobación hecha en local (/ba approve --local, o proyecto que empezó sin Jira): se deja constancia
-// en Jira una sola vez. Las etiquetas ya salen bien de wantedLabels porque el estado local es "approved".
+// Approval made locally (/ba approve --local, or a project that started without Jira): it's recorded
+// in Jira once. Labels already come out right from wantedLabels because the local status is "approved".
 async function syncLocalApproval(a) {
   if (a.data.approval !== 'local') return;
   const who = a.data.approved_by || 'BA';
   const when = a.data.approved_at || today();
   await api('POST', `/rest/api/2/issue/${a.data.jira}/comment`, {
-    body: `${MARKER} Aprobada en local por ${who} el ${when} (sin acceso a Jira en ese momento).`,
+    body: `${MARKER} Approved locally by ${who} on ${when} (no Jira access at the time).`,
   });
   a.data.approval = 'local-synced';
-  console.log(`  ${a.id}: aprobación local de ${who} registrada en Jira`);
+  console.log(`  ${a.id}: local approval by ${who} recorded in Jira`);
 }
 
-// Campo de puntos de historia: su id varía por sitio, se descubre una vez y se guarda en state.json.
+// Story points field: its id varies per site, so it's discovered once and stored in state.json.
 async function storyPointsField() {
   const state = loadState(root);
   if (state.storyPointsField !== undefined) return state.storyPointsField;
@@ -231,7 +232,7 @@ async function searchAll(jql, fields) {
   return out;
 }
 
-// Comentarios del BA desde el último comentario de jelt-sl (inicio de la ronda actual).
+// BA comments since the last jelt-sl comment (start of the current round).
 function roundComments(comments) {
   let start = 0;
   comments.forEach((c, i) => { if (c.body.startsWith(MARKER)) start = i + 1; });
@@ -251,9 +252,9 @@ function setLocalStatus(a, status) {
   writeArtifact(a);
 }
 
-// Trae aprobaciones, devoluciones y CRs nuevos del BA, por etiqueta o por comando en comentario
-// (/aprobar, /cambios). Las aprobaciones se aplican solas; las devoluciones y CRs se devuelven
-// en JSON para que Claude cree los CRs con criterio.
+// Pulls BA approvals, send-backs and new CRs, by label or by comment command
+// (/approve, /changes). Approvals are applied automatically; send-backs and CRs are returned
+// as JSON so Claude creates the CRs with judgment.
 async function pull() {
   const state = loadState(root);
   const local = listArtifacts(root, cfg);
@@ -273,7 +274,7 @@ async function pull() {
       if (!cmd) continue;
       if (APPROVE_RE.test(cmd.body)) {
         await setLabels(it.key, [L.review, L.changes], [L.approved]);
-        await api('POST', `/rest/api/2/issue/${it.key}/comment`, { body: `${MARKER} Aprobada por ${cmd.author}. ✔` });
+        await api('POST', `/rest/api/2/issue/${it.key}/comment`, { body: `${MARKER} Approved by ${cmd.author}. ✔` });
         labels = [L.approved];
       } else {
         await setLabels(it.key, [L.review, L.approved], [L.changes]);
@@ -302,7 +303,7 @@ async function pull() {
       });
     }
   }
-  // Columnas movidas a mano en Jira que no coinciden con el estado local: se informan, no se corrigen solas.
+  // Columns moved by hand in Jira that don't match the local status: reported, not fixed automatically.
   result.drift = [];
   const managed = await searchAll(`project = ${cfg.jira.projectKey} AND labels = "${L.managed}"`, ['status']);
   for (const it of managed) {
@@ -318,8 +319,8 @@ async function pull() {
   console.log(JSON.stringify(result, null, 2));
 }
 
-// Importa issues existentes del proyecto (no gestionados por jelt-sl) como artefactos locales.
-// Pensado para repos y proyectos ya en marcha: Epic -> épica, Bug -> bug, Story/Task/otros -> historia.
+// Imports existing project issues (not managed by jelt-sl) as local artifacts.
+// Meant for repos and projects already under way: Epic -> epic, Bug -> bug, Story/Task/other -> story.
 async function importIssues() {
   const P = cfg.jira.projectKey;
   const jql = args.jql ||
@@ -335,12 +336,12 @@ async function importIssues() {
     return 'story';
   };
   const todo = issues.filter((it) => !known.has(it.key));
-  // Épicas primero para poder enlazar sus hijas.
+  // Epics first so their children can be linked.
   todo.sort((x, y) => (kindOf(x) === 'epic' ? -1 : 0) - (kindOf(y) === 'epic' ? -1 : 0));
 
   if (args['dry-run']) {
     for (const it of todo) console.log(`${it.key}  ${kindOf(it).padEnd(5)}  [${it.fields.status.name}]  ${it.fields.summary}`);
-    console.log(`\n${todo.length} issue(s) por importar (${issues.length - todo.length} ya existían en local).`);
+    console.log(`\n${todo.length} issue(s) to import (${issues.length - todo.length} already existed locally).`);
     return;
   }
 
@@ -369,32 +370,33 @@ async function importIssues() {
     });
     const body = `# ${id} — ${title}
 
-> Importado de Jira ${it.key} (${it.fields.issuetype.name}, estado "${it.fields.status.name}") el ${today()}.
-> Pendiente de refinar al formato jelt-sl.
+> Imported from Jira ${it.key} (${it.fields.issuetype.name}, status "${it.fields.status.name}") on ${today()}.
+> Pending refinement into the jelt-sl format.
 
-## Descripción original (Jira)
-${wikiToMd(full.fields.description || '_(sin descripción)_')}
+## Original description (Jira)
+${wikiToMd(full.fields.description || '_(no description)_')}
 
-## Criterios de aceptación
-<!-- Por definir en refine: Dado / Cuando / Entonces + Verify -->
+## Acceptance criteria
+<!-- To be defined in refine: Given / When / Then + Verify -->
 
-## Historial
-| Fecha | Cambio | Origen |
+## History
+| Date | Change | Origin |
 |---|---|---|
-| ${today()} | Importado | ${it.key} |
+| ${today()} | Imported | ${it.key} |
 `;
-    const file = docsPath(root, cfg, TYPES[type].dir, `${id}-${slugify(title)}.md`);
+    const file = docsPath(root, cfg, dirOf(cfg, type), `${id}-${slugify(title)}.md`);
     const a = { type, id, file, data, body };
-    // El hash coincide con lo que push enviaría: no se sobrescribe Jira hasta que se edite en local.
+    // The hash matches what push would send: Jira isn't overwritten until the item is edited locally.
     a.data.jira_hash = remoteFields(a, pointsField).h;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, stringifyFrontmatter(a.data, body));
     if (!args['no-label']) await setLabels(it.key, [], [L.managed, id]);
     created.push(`${it.key} -> ${id} (${type}, ${status})`);
   }
-  console.log(created.length ? created.join('\n') : 'Nada que importar.');
+  console.log(created.length ? created.join('\n') : 'Nothing to import.');
 }
 
-// Conversión mínima Jira wiki markup -> Markdown.
+// Minimal Jira wiki markup -> Markdown conversion.
 function wikiToMd(wiki) {
   let inCode = false;
   return wiki.replace(/\r\n/g, '\n').split('\n').map((line) => {
@@ -428,25 +430,25 @@ function wikiInline(s) {
     .replace(/\[([^|\]]+)\|([^\]]+)\]/g, '[$1]($2)');
 }
 
-// Marca una devolución como atendida: quita ba-changes, pone in-rework y comenta el CR.
+// Marks a send-back as handled: removes ba-changes, adds in-rework and comments the CR.
 async function ack() {
   const key = resolveKey(args._[1]);
-  if (!args.cr) die('indica --cr CR-xxx');
+  if (!args.cr) die('give --cr CR-xxx');
   const issue = await api('GET', `/rest/api/2/issue/${key}?fields=labels`);
   const labels = [...new Set([...issue.fields.labels.filter((l) => l !== L.changes && l !== L.review), L.rework])];
   await api('PUT', `/rest/api/2/issue/${key}`, { fields: { labels } });
-  const msg = args.message || 'Feedback recibido. Se registra como change request y se reenviará a revisión al terminar.';
+  const msg = args.message || 'Feedback received. It is recorded as a change request and will be sent back for review when done.';
   await api('POST', `/rest/api/2/issue/${key}/comment`, { body: `[jelt-sl] ${args.cr}: ${msg}` });
-  console.log(`✔ ${key}: devolución registrada como ${args.cr}`);
+  console.log(`✔ ${key}: send-back recorded as ${args.cr}`);
 }
 
 async function transition() {
   const key = resolveKey(args._[1]);
   const target = args._[2];
-  if (!target) die('indica el estado destino');
+  if (!target) die('give the target status');
   const { transitions } = await api('GET', `/rest/api/2/issue/${key}/transitions`);
   const t = transitions.find((x) => [x.name, x.to?.name].some((n) => n?.toLowerCase() === target.toLowerCase()));
-  if (!t) die(`no hay transición a "${target}". Disponibles: ${transitions.map((x) => x.to?.name).join(', ')}`);
+  if (!t) die(`no transition to "${target}". Available: ${transitions.map((x) => x.to?.name).join(', ')}`);
   await api('POST', `/rest/api/2/issue/${key}/transitions`, { transition: { id: t.id } });
   console.log(`✔ ${key} -> ${t.to?.name}`);
 }
@@ -454,19 +456,19 @@ async function transition() {
 async function comment() {
   const key = resolveKey(args._[1]);
   const text = args._.slice(2).join(' ');
-  if (!text) die('indica el texto');
+  if (!text) die('give the text');
   await api('POST', `/rest/api/2/issue/${key}/comment`, { body: `[jelt-sl] ${mdToWiki(text)}` });
-  console.log(`✔ comentario añadido en ${key}`);
+  console.log(`✔ comment added on ${key}`);
 }
 
 function resolveKey(idOrKey) {
-  if (!idOrKey) die('indica un ID local o una clave de Jira');
+  if (!idOrKey) die('give a local ID or a Jira key');
   const a = findArtifact(root, cfg, idOrKey);
-  if (a && !a.data.jira) die(`${a.id} aún no está en Jira; ejecuta push primero`);
+  if (a && !a.data.jira) die(`${a.id} is not in Jira yet; run push first`);
   return a ? a.data.jira : idOrKey.toUpperCase();
 }
 
-// Conversión mínima Markdown -> Jira wiki markup.
+// Minimal Markdown -> Jira wiki markup conversion.
 function mdToWiki(md) {
   const out = [];
   const lines = md.split('\n');
@@ -480,7 +482,7 @@ function mdToWiki(md) {
       continue;
     }
     if (inCode) { out.push(line); continue; }
-    if (/^\s*\|?\s*:?-{3,}/.test(line) && line.includes('|')) continue; // separador de tabla
+    if (/^\s*\|?\s*:?-{3,}/.test(line) && line.includes('|')) continue; // table separator
     const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) { out.push(`h${h[1].length}. ${inline(h[2])}`); continue; }
     const li = line.match(/^(\s*)[-*]\s+(\[[ xX]\]\s+)?(.*)$/);

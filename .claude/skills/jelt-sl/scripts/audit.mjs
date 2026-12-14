@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Auditoría de solo lectura de un repo existente. No necesita init.
-//   node audit.mjs [ruta] [--out <archivo.md>] [--json]
-// Recoge hechos objetivos (lenguajes, stack, tests, CI, calidad, git); la interpretación la hace Claude.
+// Read-only audit of an existing repo. No init needed.
+//   node audit.mjs [path] [--out <file.md>] [--json]
+// Collects objective facts (languages, stack, tests, CI, quality, git); Claude does the interpretation.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -9,6 +9,7 @@ import { parseArgs, today } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const root = path.resolve(args._[0] || '.');
+if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) { console.error(`jelt-sl: folder not found: ${root}`); process.exit(1); }
 
 const IGNORE = new Set([
   'node_modules', '.git', 'dist', 'build', 'out', 'coverage', 'vendor', 'bin', 'obj', '.next', '.nuxt',
@@ -69,7 +70,7 @@ r.tests.dirs = [...testDirs].slice(0, 15);
 r.large.sort((a, b) => b.lines - a.lines).splice(15);
 for (const c of CI_FILES) if (fs.existsSync(path.join(root, c))) r.ci.push(c);
 
-// Frameworks a partir de dependencias declaradas.
+// Frameworks from declared dependencies.
 const KNOWN = ['react', 'next', '@angular/core', 'vue', 'nuxt', 'svelte', 'express', 'fastify', '@nestjs/core',
   'koa', 'vite', 'webpack', 'jest', 'vitest', 'mocha', 'cypress', '@playwright/test', 'typescript', 'prisma',
   'typeorm', 'sequelize', 'mongoose', 'tailwindcss', 'laravel/framework', 'symfony/symfony', 'phpunit/phpunit'];
@@ -92,7 +93,7 @@ for (const m of r.manifests) {
 }
 r.frameworks = [...new Set(r.frameworks)];
 
-// Historial git (si existe).
+// Git history (if any).
 function git(...a) {
   return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
@@ -118,21 +119,21 @@ r.totals.testRatio = srcFiles ? +(r.tests.files / srcFiles).toFixed(2) : 0;
 if (args.json) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
 
 const md = [];
-md.push(`# Auditoría — ${path.basename(root)}`, '', `Fecha: ${r.date} · Archivos: ${r.totals.files} · Líneas de código: ${srcLines}`, '');
-md.push('## Lenguajes', '| Lenguaje | Archivos | Líneas | Tests |', '|---|---|---|---|');
+md.push(`# Audit — ${path.basename(root)}`, '', `Date: ${r.date} · Files: ${r.totals.files} · Lines of code: ${srcLines}`, '');
+md.push('## Languages', '| Language | Files | Lines | Tests |', '|---|---|---|---|');
 for (const [k, v] of Object.entries(r.languages).sort((a, b) => b[1].lines - a[1].lines)) md.push(`| ${k} | ${v.files} | ${v.lines} | ${v.testFiles} |`);
-md.push('', '## Stack', ...(r.manifests.length ? r.manifests.map((m) => `- ${m.kind}: \`${m.file}\`${m.scripts ? ` · scripts: ${m.scripts.join(', ')}` : ''}`) : ['- Sin manifiestos reconocidos']));
-md.push('', `**Frameworks y librerías clave:** ${r.frameworks.join(', ') || '—'}`);
-md.push('', '## Tests', `- Archivos de test: ${r.tests.files} (ratio test/código: ${r.totals.testRatio})`, `- Ubicaciones: ${r.tests.dirs.join(', ') || '—'}`);
-md.push('', '## Calidad y CI', `- CI: ${r.ci.join(', ') || '✘ no detectado'}`, `- Configuración de calidad: ${r.quality.join(', ') || '✘ no detectada'}`, `- TODO/FIXME/HACK: ${r.todos}`);
-md.push('', '## Documentación y configuración', `- Docs: ${r.docs.slice(0, 10).join(', ') || '✘ sin README'}`, `- Archivos .env: ${r.env.join(', ') || '—'}${r.env.some((e) => !/example|sample|template/i.test(e)) ? '  ⚠ revisar que no estén versionados con secretos' : ''}`);
-md.push('', '## Archivos grandes (>500 líneas)', ...(r.large.length ? r.large.map((l) => `- \`${l.file}\` (${l.lines})`) : ['- Ninguno']));
+md.push('', '## Stack', ...(r.manifests.length ? r.manifests.map((m) => `- ${m.kind}: \`${m.file}\`${m.scripts ? ` · scripts: ${m.scripts.join(', ')}` : ''}`) : ['- No recognized manifests']));
+md.push('', `**Key frameworks and libraries:** ${r.frameworks.join(', ') || '—'}`);
+md.push('', '## Tests', `- Test files: ${r.tests.files} (test/code ratio: ${r.totals.testRatio})`, `- Locations: ${r.tests.dirs.join(', ') || '—'}`);
+md.push('', '## Quality and CI', `- CI: ${r.ci.join(', ') || '✘ not detected'}`, `- Quality config: ${r.quality.join(', ') || '✘ not detected'}`, `- TODO/FIXME/HACK: ${r.todos}`);
+md.push('', '## Documentation and configuration', `- Docs: ${r.docs.slice(0, 10).join(', ') || '✘ no README'}`, `- .env files: ${r.env.join(', ') || '—'}${r.env.some((e) => !/example|sample|template/i.test(e)) ? '  ⚠ check they are not committed with secrets' : ''}`);
+md.push('', '## Large files (>500 lines)', ...(r.large.length ? r.large.map((l) => `- \`${l.file}\` (${l.lines})`) : ['- None']));
 if (r.git) {
-  md.push('', '## Git', `- ${r.git.commits} commits · del ${r.git.first} al ${r.git.last} · ${r.git.authors12m} autor(es) en 12 meses`);
-  md.push('- Hotspots (más cambios en 12 meses):', ...r.git.hotspots.map((h) => `  - \`${h.file}\` (${h.changes})`));
-} else md.push('', '## Git', '- No es un repo git o no hay historial');
-md.push('', '## Interpretación', '<!-- La completa Claude: riesgos, deuda técnica, recomendaciones y cómo afecta al PRD/TRD brownfield. -->', '');
+  md.push('', '## Git', `- ${r.git.commits} commits · from ${r.git.first} to ${r.git.last} · ${r.git.authors12m} author(s) in 12 months`);
+  md.push('- Hotspots (most changes in 12 months):', ...r.git.hotspots.map((h) => `  - \`${h.file}\` (${h.changes})`));
+} else md.push('', '## Git', '- Not a git repo or no history');
+md.push('', '## Interpretation', '<!-- Claude fills this in: risks, technical debt, recommendations and how it affects the brownfield PRD/TRD. -->', '');
 
 const out = md.join('\n');
-if (args.out) { fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true }); fs.writeFileSync(args.out, out); console.log(`Auditoría escrita en ${args.out}`); }
+if (args.out) { fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true }); fs.writeFileSync(args.out, out); console.log(`Audit written to ${args.out}`); }
 else console.log(out);

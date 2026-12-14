@@ -1,7 +1,7 @@
 # Prompt template
 
 > **Optional, but recommended.** A clear request saves questions, rework and tokens.
-> In a hurry? Type your idea as is with `/refinar <your idea>` and Claude turns it into this format for you.
+> In a hurry? Type your idea as is with `/refine <your idea>` and Claude turns it into this format for you.
 
 ## The template
 

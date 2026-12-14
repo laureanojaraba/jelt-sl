@@ -1,128 +1,129 @@
-# Orquestación de jelt-sl con subagentes
+# Orchestrating jelt-sl with subagents
 
-jelt-sl funciona como **orquestador**: lleva el proceso, los estados y Jira. El trabajo pesado (investigar, implementar, probar, revisar) lo delega en subagentes con contexto propio. Así la conversación principal no se llena de código y las partes independientes avanzan en paralelo.
+jelt-sl works as the **orchestrator**: it runs the process, the statuses and Jira. The heavy work (investigating, implementing, testing, reviewing) is delegated to subagents with their own context. That keeps the main conversation free of code dumps and lets independent parts move forward in parallel.
 
-Léelo antes de la primera fase que delegue en la sesión.
+Read this before the first delegating phase of the session.
 
-## Contenido
-1. Reglas del orquestador · 2. Qué agente usa cada fase · 3. Prompts de traspaso · 4. Lotes en paralelo · 5. Si no hay agentes
+## Contents
+1. Orchestrator rules · 2. Which agent each phase uses · 3. Hand-off prompts · 4. Parallel batches · 5. Without agents
 
 ---
 
-## 1. Reglas del orquestador (obligatorias)
+## 1. Orchestrator rules (mandatory)
 
-1. **Solo el orquestador ejecuta `jelt.mjs` y `jira.mjs`.** Los subagentes no cambian estados ni hablan con Jira: editan código o documentos y devuelven un informe. Así se evitan IDs duplicados (`new` calcula el siguiente ID leyendo el disco y dos agentes a la vez obtendrían el mismo) y estados incoherentes.
-2. **Crea los artefactos antes de delegar.** Si varios agentes van a escribir historias o planes, ejecuta antes todos los `jelt.mjs new` uno a uno y pasa a cada agente la ruta del archivo que debe rellenar.
-3. **Los subagentes no ven esta conversación.** Cada prompt de traspaso debe incluir todo lo necesario: rutas de los artefactos, el texto relevante (AC, plan, contratos), su área y lo que no debe tocar. Usa las plantillas de §3.
-4. **Áreas sin solapamiento.** Dos agentes en paralelo nunca editan el mismo archivo. Reparte por el "Repository map" de CLAUDE.md o por artefacto.
-5. **El orquestador decide y registra.** Con los informes, el orquestador actualiza estados (`jelt.mjs set`), el historial de los artefactos y Jira.
-6. **Bucles con límite.** Verificar → corregir como máximo 3 vueltas. Después se detiene y explica al usuario qué falla.
-7. **Los puntos de control humanos se mantienen:** aprobación del BA (`requireBaApproval`), aprobación del plan por el usuario y decisión sobre CRs ambiguos.
+1. **Only the orchestrator runs `jelt.mjs` and `jira.mjs`.** Subagents don't change statuses or talk to Jira: they edit code or documents and return a report. This prevents duplicate IDs (`new` works out the next ID by reading the disk, so two agents at once would get the same one) and inconsistent statuses.
+2. **Create artifacts before delegating.** If several agents are going to write stories or plans, run all the `jelt.mjs new` commands one by one first, and give each agent the path of the file it must fill in.
+3. **Subagents can't see this conversation.** Every hand-off prompt must include everything needed: artifact paths, the relevant text (AC, plan, contracts), the agent's area and what it must not touch. Use the templates in §3.
+4. **No overlapping areas.** Two agents working in parallel never edit the same file. Split by the "Repository map" in CLAUDE.md or by artifact.
+5. **The orchestrator decides and records.** With the reports, the orchestrator updates statuses (`jelt.mjs set`), the artifacts' history and Jira.
+6. **Capped loops.** Verify → fix runs at most 3 rounds. After that, stop and explain to the user what is failing.
+7. **Human checkpoints stay in place:** BA approval (`requireBaApproval`), the user's approval of the plan, and decisions on ambiguous CRs.
 
-## 2. Qué agente usa cada fase
+## 2. Which agent each phase uses
 
-| Fase | Agente(s) | Paralelo | El orquestador hace |
+| Phase | Agent(s) | Parallel | The orchestrator |
 |---|---|---|---|
-| `audit` | `Explore` × módulo (solo en repos grandes) | Sí | Ejecuta `audit.mjs`, reparte los módulos y redacta la Interpretación |
-| `prd` brownfield | `Explore` × módulo | Sí | Entrevista, confirma con el usuario y escribe el PRD |
-| `story` (varias épicas) | `story-writer` × épica | Sí | Crea antes los archivos con `new`; revisa INVEST y Verify |
-| `test-spec` | `story-writer` × épica (modo QA) | Sí | Crea antes los archivos QA |
-| `plan` | `planner` | — (1 por historia) | Crea el archivo PLAN, aprueba con el usuario y hace `set planned` |
-| `implement` | `implementer` × área del plan | Sí | Rama, estados, Jira y la resolución de "pendiente fuera de mi área" |
-| `verify` / `/dev deliver` | `test-runner` (solo `[unit]`) + `code-reviewer` | Sí | `set verifying` y entrega a QA |
-| `/qa test` | `qa-engineer` (`[integration]`/`[e2e]`) + `test-runner` (regresión `[unit]`) | Sí | Propone approve o reject; el usuario decide |
-| `review` | `code-reviewer` (sin contexto de la implementación) | — | Crea el REV, el veredicto y los bugs o historias de los hallazgos 🔴 |
-| `bug` | `Explore` × hipótesis → `implementer` | Sí (hipótesis) | Triage, test de regresión, estados |
-| `ba-sync`, `cr`, `refine`, `reconcile`, `init`, `ba-review` | — (no delegar) | — | Son de decisión y estado: las hace el orquestador |
+| `audit` | `Explore` × module (large repos only) | Yes | Runs `audit.mjs`, splits the modules and writes the Interpretation |
+| brownfield `prd` | `Explore` × module | Yes | Interviews, confirms with the user and writes the PRD |
+| `story` (several epics) | `story-writer` × epic | Yes | Creates the files with `new` first; checks INVEST and Verify |
+| `test-spec` | `story-writer` × epic (QA mode) | Yes | Creates the QA files first |
+| `plan` | `planner` | — (1 per story) | Creates the PLAN file, gets the user's approval and runs `set planned` |
+| `implement` | `implementer` × plan area | Yes | Branch, statuses, Jira and resolving "pending outside my area" |
+| `verify` / `/dev deliver` | `test-runner` (`[unit]` only) + `code-reviewer` | Yes | `set verifying` and hand-off to QA |
+| `/qa test` | `qa-engineer` (`[integration]`/`[e2e]`) + `test-runner` (`[unit]` regression) | Yes | Proposes approve or reject; the user decides |
+| `review` | `code-reviewer` (no context from the implementation) | — | Creates the REV, the verdict and the bugs or stories for 🔴 findings |
+| `bug` | `Explore` × hypothesis → `implementer` | Yes (hypotheses) | Triage, regression test, statuses |
+| `ba-sync`, `cr`, `refine`, `reconcile`, `init`, `ba-review` | — (not delegated) | — | These are decision and status phases: the orchestrator does them |
 
-Los agentes `planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer` y `qa-engineer` están en `.claude/agents/`. `Explore` es un agente incorporado de Claude Code.
+The `planner`, `implementer`, `test-runner`, `code-reviewer`, `story-writer` and `qa-engineer` agents live in `.claude/agents/`. `Explore` is a built-in Claude Code agent.
 
-## 3. Prompts de traspaso
+## 3. Hand-off prompts
 
-Copia la plantilla, rellena los `<...>` con contenido real (no con referencias a "lo de arriba") y lanza el agente.
+Copy the template, replace the `<...>` with real content (not with references to "the above") and launch the agent.
 
-### 3.1 story-writer (una épica)
+### 3.1 story-writer (one epic)
 ```
-Proyecto jelt-sl. Idioma de los documentos: <config.language>.
-Tu épica: <EP-xxx> — <título>. Archivo: <ruta del EP>.
-Contexto: lee <ruta prd.md>, <ruta personas.md> y el archivo de la épica.
-Archivos ya creados que debes RELLENAR (no crees otros, no cambies id/status/jira del frontmatter):
-- <HU-xxx>: <ruta> — <título previsto>
-- <HU-yyy>: <ruta> — <título previsto>
-Runner de tests del proyecto (para las líneas Verify): <comando de CLAUDE.md o del TRD>.
-Si la épica necesita más historias de las creadas, NO las crees: proponlas en tu informe.
-```
-
-### 3.2 planner (una historia)
-```
-Proyecto jelt-sl. Planifica la historia <HU-xxx> (estado: <status>).
-Historia: <ruta>. Léela completa: los AC y las líneas Verify son el contrato.
-Contexto técnico: <ruta trd.md> y CLAUDE.md.
-Archivo de plan ya creado que debes RELLENAR siguiendo su plantilla: <ruta PLAN-xxx>.
-Reglas: un paso TDD por AC; reparte por áreas sin archivos compartidos; contratos compartidos explícitos.
-No edites ningún otro archivo.
+jelt-sl project. Document language: <config.language>.
+Your epic: <EP-xxx> — <title>. File: <EP path>.
+Context: read <prd.md path>, <personas.md path> and the epic file.
+Files already created that you must FILL IN (don't create others; don't change id/status/jira in the front matter):
+- <HU-xxx>: <path> — <planned title>
+- <HU-yyy>: <path> — <planned title>
+Test commands per area (for the Verify lines): <commands from config.stack / CLAUDE.md>.
+If the epic needs more stories than the ones created, DON'T create them: propose them in your report.
 ```
 
-### 3.3 implementer (un área)
+### 3.2 planner (one story)
 ```
-Proyecto jelt-sl. Historia <HU-xxx> en la rama <feat/HU-xxx-slug> (ya creada, no cambies de rama).
-Tu ÁREA: <nombre>. Solo puedes modificar: <carpetas/archivos>.
-Otros agentes trabajan en paralelo en: <otras áreas y sus carpetas>. No las toques.
-Tarea del plan (copiada del PLAN-xxx):
-<pega la sección "Área: <nombre>" completa>
-Contratos compartidos (respétalos al pie de la letra):
-<pega la sección completa>
-AC que cubre tu área, con su línea Verify:
-<pega los AC>
-Método: TDD por AC (rojo → verde → refactor). No hagas commit. No ejecutes jelt.mjs ni jira.mjs.
+jelt-sl project. Plan story <HU-xxx> (status: <status>).
+Story: <path>. Read it in full: the AC and Verify lines are the contract.
+Technical context: <trd.md path> and CLAUDE.md.
+Plan file already created that you must FILL IN following its template: <PLAN-xxx path>.
+Rules: one TDD step per AC; split by areas with no shared files; explicit shared contracts.
+Don't edit any other file.
+```
+
+### 3.3 implementer (one area)
+```
+jelt-sl project. Story <HU-xxx> on branch <feat/HU-xxx-slug> (already created, don't switch branches).
+Your AREA: <name>. You may only modify: <folders/files>.
+Other agents are working in parallel on: <other areas and their folders>. Don't touch them.
+Your area's commands (from CLAUDE.md): unit <…> · single test <…> · lint <…>.
+Plan task (copied from PLAN-xxx):
+<paste the whole "Area: <name>" section>
+Shared contracts (follow them to the letter):
+<paste the whole section>
+AC covered by your area, with their Verify lines:
+<paste the AC>
+Method: TDD per AC with the [unit] lines (red → green → refactor). Don't commit. Don't run jelt.mjs or jira.mjs.
 ```
 
 ### 3.4 test-runner (verify)
 ```
-Proyecto jelt-sl. Verifica la historia <HU-xxx>.
-Ejecuta EN ORDEN estas líneas Verify (una por AC) y reporta cada una por separado:
-- AC1: <comando>
-- AC2: <comando>
-Después ejecuta la suite afectada: <comando o alcance>.
-En tu informe añade una tabla "AC | Verify | Resultado".
+jelt-sl project. Verify story <HU-xxx>.
+Run IN ORDER these Verify lines (one per AC), only of type <[unit] | all>, and report each one separately:
+- AC1: <command>
+- AC2: <command>
+Then run the affected suite: <command or scope>, plus build and lint of each area.
+Add an "AC | Verify | Result" table to your report.
 ```
 
-### 3.7 qa-engineer (prueba de una entrega)
+### 3.5 code-reviewer (epic review)
 ```
-Proyecto jelt-sl. Prueba la historia <HU-xxx> (estado: verifying), entregada por Dev en la rama <rama>.
-Historia: <ruta>. AC literales con sus líneas Verify de tipo [integration]/[e2e]:
-<pega los AC>
-Tipo de prueba pedido: <integration | e2e | ambos>.
-Carpetas de pruebas y herramienta (de CLAUDE.md): <carpetas> · <Playwright/Cypress/…> · comando <…>.
-Cómo levantar el entorno o los datos de prueba (de la entrega de Dev): <…>.
-No modifiques código de producción. Reporta los defectos con pasos para reproducirlos.
+jelt-sl project. Review epic <EP-xxx> as an independent reviewer: you took no part in the implementation.
+Diff to review: <git diff <integrationBranch>...HEAD | list of commits | list of PRs>.
+Stories of the epic (read their AC): <HU paths>.
+Besides your checklist, fill in the AC coverage: for each story, which AC have a test that really checks what they say.
 ```
 
-### 3.5 code-reviewer (review de épica)
+### 3.6 Explore (audit, brownfield prd or bug hypothesis)
 ```
-Proyecto jelt-sl. Revisa la épica <EP-xxx> como revisor independiente: no participaste en la implementación.
-Diff a revisar: <git diff <integrationBranch>...HEAD | lista de commits | lista de PRs>.
-Historias de la épica (lee sus AC): <rutas HU>.
-Además de tu checklist, rellena la cobertura de AC: para cada historia, qué AC tienen un test que de verdad comprueba lo que dicen.
-```
-
-### 3.6 Explore (audit, prd brownfield o hipótesis de bug)
-```
-Investiga SOLO <módulo/carpeta | hipótesis>. No edites nada.
-Pregunta: <qué necesito saber>.
-Devuelve: hechos con archivo:línea, sin opiniones generales; máximo <N> líneas.
+Investigate ONLY <module/folder | hypothesis>. Don't edit anything.
+Question: <what I need to know>.
+Return: facts with file:line, no general opinions; at most <N> lines.
 ```
 
-## 4. Lotes en paralelo
+### 3.7 qa-engineer (testing a delivery)
+```
+jelt-sl project. Test story <HU-xxx> (status: verifying), delivered by Dev on branch <branch>.
+Story: <path>. Literal AC with their [integration]/[e2e] Verify lines:
+<paste the AC>
+Requested test type: <integration | e2e | both>.
+Story areas and, for each one, test folder, tool and commands (from CLAUDE.md): <…>.
+How to start the environment and the test data (from Dev's delivery): <…>.
+Don't modify production code. Report defects with steps to reproduce.
+```
 
-- **Historias de varias épicas** (`story`): un `story-writer` por épica, todos en el mismo mensaje.
-- **Planes de varias historias** (`plan`): un `planner` por historia, en paralelo. Son de solo lectura salvo su propio archivo PLAN.
-- **Implementar varias historias a la vez:** solo si son independientes (no comparten archivos) y el usuario lo pide. Cada historia necesita su rama, así que cada una va en un **git worktree** propio:
+## 4. Parallel batches
+
+- **Stories for several epics** (`story`): one `story-writer` per epic, all in the same message.
+- **Plans for several stories** (`plan`): one `planner` per story, in parallel. They're read-only except for their own PLAN file.
+- **Implementing several stories at once:** only if they're independent (no shared files) and the user asks for it. Each story needs its own branch, so each one goes in its own **git worktree**:
   ```
   git worktree add ../<repo>-HU-001 -b feat/HU-001-<slug> <integrationBranch>
   ```
-  Lanza los `implementer` indicando a cada uno la ruta absoluta de su worktree. Si tu versión de Claude Code permite aislar un subagente en un worktree, puedes usar esa opción. El orquestador sigue llevando los estados y Jira desde el repo principal. Al terminar, `git worktree remove` cada worktree.
+  Launch the `implementer` agents giving each one the absolute path of its worktree. If your Claude Code version can isolate a subagent in a worktree, you can use that option. The orchestrator keeps managing statuses and Jira from the main repo. When done, `git worktree remove` each worktree.
 
-## 5. Si no hay agentes
+## 5. Without agents
 
-Si `.claude/agents/` no tiene los agentes de la tabla, o el usuario prefiere no delegar, ejecuta la fase tú mismo siguiendo `phases.md`. El proceso y los estados son los mismos; solo cambia quién hace el trabajo.
+If `.claude/agents/` doesn't have the agents in the table, or the user prefers not to delegate, run the phase yourself following `phases.md`. The process and the statuses are the same; only who does the work changes.

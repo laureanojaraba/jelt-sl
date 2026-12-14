@@ -8,17 +8,17 @@ updated: {{date}}
 ---
 # {{id}} — {{title}}
 
-## Objetivo
-<!-- Valor de negocio en 1–3 frases. -->
+## Goal
+<!-- Business value in 1–3 sentences. -->
 
-## Alcance
+## Scope
 - 
 
-## Fuera de alcance
+## Out of scope
 - 
 
-## Criterios de aceptación de la épica
+## Epic acceptance criteria
 - [ ] 
 
-## Referencias
+## References
 - PRD §

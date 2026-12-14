@@ -7,21 +7,21 @@ updated: {{date}}
 ---
 # {{id}} — Plan: {{title}}
 
-## Resumen
-<!-- Enfoque en 2-3 líneas. Referencia al TRD si aplica. -->
+## Summary
+<!-- Approach in 2-3 lines. First line: "Areas: backend, frontend". Reference the TRD if relevant. -->
 
-## Contratos compartidos
-<!-- Endpoints, DTOs, tipos o firmas que comparten las áreas. "Ninguno" si no aplica. -->
+## Shared contracts
+<!-- Endpoints, DTOs, types or signatures shared by the areas. "None" if not applicable. -->
 
-## Tareas por área
-<!-- Una por área del "Repository map" de CLAUDE.md. Las áreas no comparten archivos. -->
-### Área: <nombre>
-- **Archivos:** 
-- **Pasos TDD:** (un test por AC: rojo → verde → refactor)
-  1. AC1 → test `<archivo › nombre>` → implementación
-- **Depende de:** ninguna | <área>
+## Tasks by area
+<!-- One per area of the "Repository map" in CLAUDE.md. Areas don't share files. -->
+### Area: <name>
+- **Files:** 
+- **TDD steps:** (one test per AC: red → green → refactor)
+  1. AC1 → test `<file › name>` → implementation
+- **Depends on:** none | <area>
 
-## Orden de ejecución
-<!-- Qué áreas van en paralelo y cuáles después. -->
+## Execution order
+<!-- Which areas run in parallel and which come after. -->
 
-## Riesgos y decisiones
+## Risks and decisions

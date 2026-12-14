@@ -1,106 +1,106 @@
-# Guía por stack: pruebas, líneas Verify y convenciones
+# Stack guide: tests, Verify lines and conventions
 
-`stack.mjs` detecta el stack y sus comandos. Esta guía dice **qué herramienta usar para cada tipo de prueba** en cada lenguaje, dónde van los tests y cómo escribir las líneas `Verify:`. Úsala para rellenar lo que `stack.mjs` marque como "sin detectar" y cuando un agente necesite escribir pruebas en un stack que no conoce.
+`stack.mjs` detects the stack and its commands. This guide says **which tool to use for each test type** in each language, where tests live and how to write the `Verify:` lines. Use it to fill in whatever `stack.mjs` reports as "not detected", and whenever an agent needs to write tests in a stack it doesn't know.
 
-Regla común: **`[unit]` = Dev**, rápido y sin red ni base de datos real. **`[integration]` y `[e2e]` = QA**: integración contra la API o la base de datos real o de prueba; E2E contra la aplicación levantada, desde el navegador o el cliente.
+Common rule: **`[unit]` = Dev**, fast and with no real network or database. **`[integration]` and `[e2e]` = QA**: integration against the real or test API/database; E2E against the running application, from the browser or the client.
 
-Las líneas Verify se escriben con el comando de "un test" de la sección de cada stack, filtrando por el nombre del AC. Por eso **los nombres de los tests incluyen el ID y el AC**: `HU-012 AC1 rechaza tarjeta vencida`.
+Verify lines are written with each stack's "single test" command, filtering by the AC name. That's why **test names include the ID and the AC**: `HU-012 AC1 rejects expired card`.
 
-## Contenido
-PHP · Python · JavaScript/TypeScript (backend) · Frontend (React, Vue, Angular, Svelte) · Fullstack JS (Next, Nuxt, SvelteKit) · .NET · Java/Kotlin · Go · Ruby · Dart/Flutter · Rust · Móvil nativo · Sin herramienta de E2E
+## Contents
+PHP · Python · JavaScript/TypeScript (backend) · Frontend (React, Vue, Angular, Svelte) · Fullstack JS (Next, Nuxt, SvelteKit) · .NET · Java/Kotlin · Go · Ruby · Dart/Flutter · Rust · Native mobile · No E2E tool
 
 ---
 
 ## PHP
-| Tipo | Laravel | Symfony | PHP sin framework |
+| Type | Laravel | Symfony | Plain PHP |
 |---|---|---|---|
-| unit | Pest o PHPUnit en `tests/Unit` | PHPUnit en `tests/Unit` | PHPUnit / Pest |
-| integration | `tests/Feature` (HTTP + BD con `RefreshDatabase`) | `WebTestCase` en `tests/Functional` | PHPUnit + BD de prueba |
-| e2e | Laravel Dusk (`tests/Browser`) o Playwright | Panther o Playwright | Playwright |
+| unit | Pest or PHPUnit in `tests/Unit` | PHPUnit in `tests/Unit` | PHPUnit / Pest |
+| integration | `tests/Feature` (HTTP + DB with `RefreshDatabase`) | `WebTestCase` in `tests/Functional` | PHPUnit + test DB |
+| e2e | Laravel Dusk (`tests/Browser`) or Playwright | Panther or Playwright | Playwright |
 ```
 - Verify: [unit] php artisan test --filter "HU-012 AC1"
 - Verify: [integration] php artisan test --testsuite=Feature --filter "HU-012 AC1"
 - Verify: [e2e] php artisan dusk --filter "HU-012 AC1"
 ```
-Convenciones: PSR-12 (Pint / PHP-CS-Fixer), análisis estático con PHPStan o Larastan, factories para los datos de prueba, `.env.testing` para la base de datos de pruebas.
+Conventions: PSR-12 (Pint / PHP-CS-Fixer), static analysis with PHPStan or Larastan, factories for test data, `.env.testing` for the test database.
 
 ## Python
-| Tipo | Django | FastAPI / Flask | Librería |
+| Type | Django | FastAPI / Flask | Library |
 |---|---|---|---|
-| unit | pytest (+ pytest-django) en `tests/unit` | pytest en `tests/unit` | pytest |
-| integration | `client` de pytest-django + BD de prueba, `tests/integration` | `TestClient` / `test_client()` + BD de prueba | — |
-| e2e | pytest-playwright (`live_server`) en `tests/e2e` | pytest-playwright contra uvicorn | — |
+| unit | pytest (+ pytest-django) in `tests/unit` | pytest in `tests/unit` | pytest |
+| integration | pytest-django `client` + test DB, `tests/integration` | `TestClient` / `test_client()` + test DB | — |
+| e2e | pytest-playwright (`live_server`) in `tests/e2e` | pytest-playwright against uvicorn | — |
 ```
 - Verify: [unit] pytest tests/unit -k "hu_012 and ac1"
 - Verify: [integration] pytest tests/integration -k "hu_012 and ac1"
 - Verify: [e2e] pytest tests/e2e -k "hu_012 and ac1"
 ```
-Los nombres de test van en snake_case (`test_hu_012_ac1_rechaza_tarjeta_vencida`). Con `uv`, `poetry` o `pipenv`, antepón `uv run` / `poetry run` / `pipenv run`. Lint con Ruff; tipos con mypy o pyright si el proyecto los usa.
+Test names are snake_case (`test_hu_012_ac1_rejects_expired_card`). With `uv`, `poetry` or `pipenv`, prefix `uv run` / `poetry run` / `pipenv run`. Lint with Ruff; types with mypy or pyright if the project uses them.
 
 ## JavaScript / TypeScript (backend: Node, NestJS, Express, Fastify)
-| Tipo | Herramienta |
+| Type | Tool |
 |---|---|
-| unit | Vitest o Jest (`*.spec.ts` junto al código o en `test/unit`) |
-| integration | Supertest + Vitest/Jest contra la app (`test/integration`, `*.int.spec.ts`); NestJS: `test/*.e2e-spec.ts` |
-| e2e | Playwright o Newman/Postman contra la API levantada |
+| unit | Vitest or Jest (`*.spec.ts` next to the code or in `test/unit`) |
+| integration | Supertest + Vitest/Jest against the app (`test/integration`, `*.int.spec.ts`); NestJS: `test/*.e2e-spec.ts` |
+| e2e | Playwright or Newman/Postman against the running API |
 ```
 - Verify: [unit] npx vitest run src/payments -t "HU-012 AC1"
 - Verify: [integration] npx vitest run test/integration -t "HU-012 AC1"
 ```
 
 ## Frontend (React, Vue, Angular, Svelte)
-| Tipo | React / Vue / Svelte | Angular |
+| Type | React / Vue / Svelte | Angular |
 |---|---|---|
-| unit | Vitest o Jest + Testing Library (componentes, hooks, stores) | Jasmine/Karma o Jest (`*.spec.ts`) |
-| integration | Testing Library con la API simulada (MSW) | `TestBed` con `HttpClientTestingModule` |
-| e2e | Playwright o Cypress | Playwright o Cypress |
+| unit | Vitest or Jest + Testing Library (components, hooks, stores) | Jasmine/Karma or Jest (`*.spec.ts`) |
+| integration | Testing Library with a mocked API (MSW) | `TestBed` with `HttpClientTestingModule` |
+| e2e | Playwright or Cypress | Playwright or Cypress |
 ```
 - Verify: [unit] npx vitest run src/components/Checkout -t "HU-012 AC1"
 - Verify: [integration] npx vitest run src/features/checkout -t "HU-012 AC1 (MSW)"
 - Verify: [e2e] npx playwright test e2e/checkout.spec.ts -g "HU-012 AC1"
 ```
-En la UI, el criterio de aceptación se comprueba desde lo que ve el usuario: busca elementos por rol o por texto (`getByRole`, `getByText`), no por clases CSS. Accesibilidad básica: etiquetas en formularios y navegación con teclado si el AC lo implica.
+In the UI, the acceptance criterion is checked from what the user sees: find elements by role or text (`getByRole`, `getByText`), not by CSS classes. Basic accessibility: labels on forms and keyboard navigation if the AC implies it.
 
 ## Fullstack JS (Next.js, Nuxt, Remix, SvelteKit)
-Una sola carpeta con dos áreas lógicas. En el plan, sepáralas por carpetas: **backend** = `app/api`, `server/`, `src/lib/server`, acciones del servidor; **frontend** = `app/(rutas)`, `components/`, `pages/`. Unit con Vitest/Jest y E2E con Playwright. Integration: rutas de API con Supertest o `fetch` contra el servidor de prueba.
+One folder with two logical areas. In the plan, split them by folder: **backend** = `app/api`, `server/`, `src/lib/server`, server actions; **frontend** = `app/(routes)`, `components/`, `pages/`. Unit with Vitest/Jest and E2E with Playwright. Integration: API routes with Supertest or `fetch` against the test server.
 
 ## .NET (ASP.NET Core, Blazor)
-| Tipo | Herramienta |
+| Type | Tool |
 |---|---|
-| unit | xUnit / NUnit / MSTest en `tests/<Proyecto>.UnitTests` |
-| integration | `WebApplicationFactory` (Microsoft.AspNetCore.Mvc.Testing) + Testcontainers o SQLite, `[Trait("Category","Integration")]` |
-| e2e | Microsoft.Playwright (`[Trait("Category","E2E")]`) o Playwright JS |
+| unit | xUnit / NUnit / MSTest in `tests/<Project>.UnitTests` |
+| integration | `WebApplicationFactory` (Microsoft.AspNetCore.Mvc.Testing) + Testcontainers or SQLite, `[Trait("Category","Integration")]` |
+| e2e | Microsoft.Playwright (`[Trait("Category","E2E")]`) or Playwright JS |
 ```
 - Verify: [unit] dotnet test --filter "FullyQualifiedName~HU012_AC1"
 - Verify: [integration] dotnet test --filter "Category=Integration&FullyQualifiedName~HU012_AC1"
 ```
-Los métodos de test siguen `HU012_AC1_RechazaTarjetaVencida`. Blazor: bUnit para componentes.
+Test methods follow `HU012_AC1_RejectsExpiredCard`. Blazor: bUnit for components.
 
 ## Java / Kotlin (Spring Boot, Quarkus, Micronaut)
-| Tipo | Herramienta |
+| Type | Tool |
 |---|---|
-| unit | JUnit 5 + Mockito/MockK (`src/test/java`, sufijo `Test`) |
-| integration | `@SpringBootTest` / `@WebMvcTest` + Testcontainers, sufijo `IT` (Maven Failsafe → `mvn verify`) |
-| e2e | Playwright for Java, Selenium o RestAssured contra la app levantada |
+| unit | JUnit 5 + Mockito/MockK (`src/test/java`, `Test` suffix) |
+| integration | `@SpringBootTest` / `@WebMvcTest` + Testcontainers, `IT` suffix (Maven Failsafe → `mvn verify`) |
+| e2e | Playwright for Java, Selenium or RestAssured against the running app |
 ```
 - Verify: [unit] ./mvnw test -Dtest=PaymentServiceTest#hu012_ac1*
 - Verify: [integration] ./mvnw verify -Dit.test=CheckoutIT#hu012_ac1*
 ```
-Con Gradle: `./gradlew test --tests "*PaymentServiceTest.hu012_ac1*"`.
+With Gradle: `./gradlew test --tests "*PaymentServiceTest.hu012_ac1*"`.
 
 ## Go
-| Tipo | Herramienta |
+| Type | Tool |
 |---|---|
-| unit | `testing` + testify, tablas de casos, `go test -short` |
-| integration | Tests con `testing.Short()` → `t.Skip()`, o build tag `//go:build integration`; Testcontainers-go |
-| e2e | `net/http/httptest` contra el servidor real, o Playwright/Newman |
+| unit | `testing` + testify, table-driven cases, `go test -short` |
+| integration | Tests with `testing.Short()` → `t.Skip()`, or a `//go:build integration` build tag; Testcontainers-go |
+| e2e | `net/http/httptest` against the real server, or Playwright/Newman |
 ```
 - Verify: [unit] go test ./internal/payment -run TestHU012_AC1 -short
 - Verify: [integration] go test -tags=integration ./... -run TestHU012_AC1
 ```
 
 ## Ruby (Rails, Sinatra)
-| Tipo | RSpec | Minitest (Rails por defecto) |
+| Type | RSpec | Minitest (Rails default) |
 |---|---|---|
 | unit | `spec/models`, `spec/services` | `test/models` |
 | integration | `spec/requests` | `test/integration` |
@@ -111,25 +111,25 @@ Con Gradle: `./gradlew test --tests "*PaymentServiceTest.hu012_ac1*"`.
 ```
 
 ## Dart / Flutter
-| Tipo | Herramienta |
+| Type | Tool |
 |---|---|
-| unit | `flutter test` (`test/`) con mocktail |
-| integration | widget tests (`testWidgets`) con dependencias simuladas |
-| e2e | `integration_test/` (`flutter test integration_test`) o Patrol |
+| unit | `flutter test` (`test/`) with mocktail |
+| integration | widget tests (`testWidgets`) with mocked dependencies |
+| e2e | `integration_test/` (`flutter test integration_test`) or Patrol |
 ```
 - Verify: [unit] flutter test test/payment_test.dart --name "HU-012 AC1"
 - Verify: [e2e] flutter test integration_test/checkout_test.dart --name "HU-012 AC1"
 ```
 
 ## Rust
-Unit en `#[cfg(test)] mod tests` dentro del archivo (`cargo test --lib`). Integration en `tests/*.rs` (`cargo test --test <nombre>`). E2E contra el binario levantado (reqwest) o Playwright.
+Unit in `#[cfg(test)] mod tests` inside the file (`cargo test --lib`). Integration in `tests/*.rs` (`cargo test --test <name>`). E2E against the running binary (reqwest) or Playwright.
 
-## Móvil nativo (Android / iOS)
-- Android: unit con JUnit (`./gradlew testDebugUnitTest`); E2E con Espresso o Compose UI Test (`./gradlew connectedAndroidTest`, necesita emulador).
-- iOS: XCTest (`xcodebuild test -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 15'`), UI con XCUITest. Solo en macOS.
+## Native mobile (Android / iOS)
+- Android: unit with JUnit (`./gradlew testDebugUnitTest`); E2E with Espresso or Compose UI Test (`./gradlew connectedAndroidTest`, needs an emulator).
+- iOS: XCTest (`xcodebuild test -scheme <App> -destination 'platform=iOS Simulator,name=iPhone 15'`), UI with XCUITest. macOS only.
 
-## Sin herramienta de E2E
-Si el proyecto no tiene herramienta de E2E, QA **no la instala por su cuenta**: propone una al usuario (Playwright es la opción más transversal, porque funciona con cualquier backend que sirva una web) y, mientras tanto, describe en la historia una verificación manual con pasos y resultado esperado:
+## No E2E tool
+If the project has no E2E tool, QA **doesn't install one on its own**: it proposes one to the user (Playwright is the most cross-cutting option, since it works with any backend that serves a web app) and, in the meantime, describes a manual check in the story with steps and the expected result:
 ```
-- Verify: [e2e] MANUAL — 1) Iniciar sesión como cliente 2) Pagar con tarjeta 4000…0069 3) Ver "Tarjeta vencida"
+- Verify: [e2e] MANUAL — 1) Log in as a customer 2) Pay with card 4000…0069 3) See "Card expired"
 ```

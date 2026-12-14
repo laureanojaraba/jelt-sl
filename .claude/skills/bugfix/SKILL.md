@@ -1,37 +1,39 @@
 ---
 name: bugfix
-description: Diagnostica y corrige un bug con un proceso riguroso (reproducir → causa raíz → test que falla → fix → verificar). Úsalo cuando el usuario reporte un error, fallo, excepción o comportamiento incorrecto.
-argument-hint: "<descripción del bug, error o pasos para reproducir>"
+description: Diagnoses and fixes a bug with a rigorous process (reproduce → root cause → failing test → fix → verify). Use it when the user reports an error, failure, exception or incorrect behavior.
+argument-hint: "<bug description, error or steps to reproduce>"
 ---
 # Bugfix
 
-Bug reportado: $ARGUMENTS
+Reported bug: $ARGUMENTS
 
-## Paso 0: ¿Proyecto con jelt-sl?
-Si existe `.jelt-sl/config.json`, usa la fase `bug` del skill `jelt-sl` (registra el BUG con su ID, triage y estados) y aplica dentro de ella los pasos 1–5 de este skill para investigar y corregir.
+Talk to the user in the language they write in.
 
-## Paso 1: Investigar
-Si el origen no es evidente, lanza EN PARALELO 2 o 3 agentes `Explore`, cada uno con una hipótesis o zona distinta del código (ej. "capa de datos", "validación en API", "estado en la UI"). Pásale a cada uno la descripción completa del bug.
+## Step 0: jelt-sl project?
+If `.jelt-sl/config.json` exists, use the `bug` phase of the `jelt-sl` skill (or `/qa bug` + `/dev fix`) to record the BUG with its ID, triage and statuses, and apply steps 1–5 of this skill inside it to investigate and fix.
 
-## Paso 2: Causa raíz
-Con los resultados, determina la causa raíz (no el síntoma). Explícala al usuario en 2-4 líneas, con archivo:línea.
-Si hay más de una causa posible y no puedes descartarlas, pregunta antes de seguir.
+## Step 1: Investigate
+If the origin isn't obvious, launch 2 or 3 `Explore` agents IN PARALLEL, each with a different hypothesis or area of the code (e.g. "data layer", "API validation", "UI state"). Give each one the full bug description.
 
-## Paso 3: Test que reproduce
-Escribe un test que FALLE por culpa del bug. Ejecútalo y confirma que falla por el motivo correcto.
-(Si el bug no se puede cubrir con un test automatizado, explica por qué y describe la verificación manual.)
+## Step 2: Root cause
+With the results, determine the root cause (not the symptom). Explain it to the user in 2-4 lines, with file:line.
+If there's more than one possible cause and you can't rule them out, ask before going on.
 
-## Paso 4: Corrección mínima
-Aplica el cambio más pequeño que corrige la causa raíz. No refactorices código no relacionado.
-Busca (con Grep) si el mismo patrón defectuoso existe en otros sitios y repórtalo.
+## Step 3: Reproducing test
+Write a test that FAILS because of the bug. Run it and confirm it fails for the right reason.
+(If the bug can't be covered by an automated test, explain why and describe the manual check.)
 
-## Paso 5: Verificar
-1. Lanza `test-runner`: el nuevo test debe pasar y nada más debe romperse.
-2. Lanza `code-reviewer` sobre el diff.
+## Step 4: Minimal fix
+Apply the smallest change that fixes the root cause. Don't refactor unrelated code.
+Search (with Grep) whether the same faulty pattern exists elsewhere and report it.
 
-## Paso 6: Entrega
-- **Causa raíz**
-- **Corrección** (archivos)
-- **Test añadido**
-- **Mismo patrón en otros sitios** (si lo hay)
-- **Mensaje de commit sugerido**
+## Step 5: Verify
+1. Launch `test-runner`: the new test must pass and nothing else may break.
+2. Launch `code-reviewer` on the diff.
+
+## Step 6: Delivery
+- **Root cause**
+- **Fix** (files)
+- **Test added**
+- **Same pattern elsewhere** (if any)
+- **Suggested commit message**

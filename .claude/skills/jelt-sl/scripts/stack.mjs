@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Detección del stack del proyecto, para cualquier lenguaje. Solo lectura salvo con --write.
-//   node stack.mjs [ruta] [--json] [--write] [--claude-md]
-// Recorre los manifiestos (composer.json, pyproject.toml, *.csproj, pom.xml, go.mod, Gemfile, package.json…),
-// deduce por carpeta el lenguaje, el framework, el área (frontend / backend / fullstack / mobile / library)
-// y los comandos de build, lint y pruebas (unit / integration / e2e).
-// --write guarda el resultado en .jelt-sl/config.json (clave "stack"); --claude-md imprime las secciones de CLAUDE.md.
+// Project stack detection, for any language. Read-only unless --write.
+//   node stack.mjs [path] [--json] [--write] [--claude-md]
+// Walks the manifests (composer.json, pyproject.toml, *.csproj, pom.xml, go.mod, Gemfile, package.json…),
+// and infers per folder the language, framework, area (frontend / backend / fullstack / mobile / library)
+// and the build, lint and test commands (unit / integration / e2e).
+// --write saves the result to .jelt-sl/config.json (key "stack"); --claude-md prints the CLAUDE.md sections.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs, findRoot, loadConfig, saveConfig, die } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const root = path.resolve(args._[0] || '.');
+if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) { console.error(`jelt-sl: folder not found: ${root}`); process.exit(1); }
 
 const IGNORE = new Set(['node_modules', '.git', 'vendor', 'dist', 'build', 'out', 'bin', 'obj', 'target', '.venv', 'venv',
   '__pycache__', '.next', '.nuxt', '.angular', 'coverage', '.idea', '.vscode', '.jelt-sl', '.claude', 'storage', '.dart_tool']);
@@ -21,7 +22,7 @@ const read = (dir, f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8
 const json = (dir, f) => { try { return JSON.parse(read(dir, f)); } catch { return {}; } };
 const firstDir = (dir, list) => list.find((d) => exists(dir, d));
 
-// ---------- Detectores por lenguaje. Cada uno devuelve null o un "módulo" del stack. ----------
+// ---------- Per-language detectors. Each returns null or a stack "module". ----------
 
 function detectNode(dir) {
   if (!exists(dir, 'package.json')) return null;
@@ -41,7 +42,7 @@ function detectNode(dir) {
     ['fastify', 'Fastify', 'backend'], ['koa', 'Koa', 'backend'], ['hono', 'Hono', 'backend'],
   ];
   const fw = FW.find(([d]) => has(d));
-  // Un package.json que solo tiene herramientas de build (p. ej. Vite dentro de un proyecto Laravel) no es un área propia.
+  // A package.json with only build tooling (e.g. Vite inside a Laravel project) is not an area of its own.
   if (!fw && !scripts.test && !scripts.start && !scripts.dev) return { tooling: true, dir, pm, deps };
 
   const lang = has('typescript') || exists(dir, 'tsconfig.json') ? 'TypeScript' : 'JavaScript';
@@ -64,13 +65,13 @@ function detectNode(dir) {
   if (area === 'backend' && e2e === run('test:e2e')) e2e = '';
 
   return {
-    language: lang, framework: fw?.[1] || (area === 'library' ? 'librería' : 'Node.js'), version: fw ? deps[fw[0]] : '', area,
+    language: lang, framework: fw?.[1] || (area === 'library' ? 'library' : 'Node.js'), version: fw ? deps[fw[0]] : '', area,
     commands: {
       install: pm === 'npm' ? 'npm install' : `${pm} install`,
       build: scripts.build ? run('build') : '',
       lint: scripts.lint ? run('lint') : has('eslint') ? `${x} eslint .` : has('@biomejs/biome') ? `${x} biome check .` : '',
       unit, integration, e2e,
-      unitOne: !unit ? '' : unit.includes('ng test') ? `${unit} --include <archivo>` : `${unit} <archivo> -t "<nombre>"`,
+      unitOne: !unit ? '' : unit.includes('ng test') ? `${unit} --include <file>` : `${unit} <file> -t "<name>"`,
       start: scripts.dev ? run('dev') : scripts.start ? run('start') : '',
     },
     tests: firstDir(dir, ['tests', 'test', '__tests__', 'src', 'e2e']) || '',
@@ -88,8 +89,8 @@ function detectPhp(dir, tooling) {
   const laravel = fw === 'Laravel';
   const unit = laravel ? 'php artisan test --testsuite=Unit' : pest ? 'vendor/bin/pest' : fw === 'Symfony' ? 'php bin/phpunit' : 'vendor/bin/phpunit';
   const integration = laravel ? 'php artisan test --testsuite=Feature' : fw === 'Symfony' ? 'php bin/phpunit tests/Functional' : '';
-  // Laravel + Vite con React/Vue/Svelte (Inertia, Livewire con JS) = fullstack en la misma carpeta.
-  // Laravel con vistas Blade propias (más que la de bienvenida) también tiene trabajo de frontend.
+  // Laravel + Vite with React/Vue/Svelte (Inertia, Livewire with JS) = fullstack in the same folder.
+  // Laravel with its own Blade views (beyond the welcome one) also has frontend work.
   const views = laravel && exists(dir, 'resources/views') ? countFiles(path.join(dir, 'resources/views'), /\.blade\.php$/) : 0;
   const area = views > 2 ? 'fullstack' : 'backend';
   const e2e = has('laravel/dusk') ? 'php artisan dusk'
@@ -102,7 +103,7 @@ function detectPhp(dir, tooling) {
       lint: has('laravel/pint') ? 'vendor/bin/pint --test' : has('phpstan/phpstan') ? 'vendor/bin/phpstan analyse'
         : has('friendsofphp/php-cs-fixer') ? 'vendor/bin/php-cs-fixer fix --dry-run' : has('squizlabs/php_codesniffer') ? 'vendor/bin/phpcs' : '',
       unit, integration, e2e,
-      unitOne: laravel ? 'php artisan test --filter "<nombre>"' : `${pest ? 'vendor/bin/pest' : 'vendor/bin/phpunit'} --filter "<nombre>"`,
+      unitOne: laravel ? 'php artisan test --filter "<name>"' : `${pest ? 'vendor/bin/pest' : 'vendor/bin/phpunit'} --filter "<name>"`,
       start: laravel ? 'php artisan serve' : fw === 'Symfony' ? 'symfony serve' : '',
     },
     tests: firstDir(dir, ['tests']) || '',
@@ -128,7 +129,7 @@ function detectPython(dir) {
       unit: pytest ? `${unit} tests/unit` : unit,
       integration: pytest ? `${unit} tests/integration` : '',
       e2e: has('pytest-playwright') || has('playwright') ? `${r}pytest tests/e2e` : has('selenium') ? `${r}pytest tests/e2e` : '',
-      unitOne: pytest ? `${r}pytest <archivo>::<test>` : `${unit} <modulo.Clase.test>`,
+      unitOne: pytest ? `${r}pytest <file>::<test>` : `${unit} <module.Class.test>`,
       start: fw === 'Django' ? `${r}python manage.py runserver` : fw === 'FastAPI' ? `${r}uvicorn <app>:app --reload` : fw === 'Flask' ? `${r}flask run` : '',
     },
     tests: firstDir(dir, ['tests', 'test']) || '',
@@ -138,7 +139,7 @@ function detectPython(dir) {
 function detectDotnet(dir) {
   const projs = fs.readdirSync(dir).filter((f) => /\.(csproj|fsproj|vbproj|sln|slnx)$/.test(f));
   if (!projs.length) return null;
-  // Lee todos los .csproj de la solución (hasta 2 niveles) para saber qué hay.
+  // Reads every .csproj in the solution (up to 2 levels) to see what's there.
   const all = [];
   (function walk(d, depth) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -157,7 +158,7 @@ function detectDotnet(dir) {
       unit: 'dotnet test --filter "Category!=Integration&Category!=E2E"',
       integration: /Mvc\.Testing|Testcontainers/.test(txt) ? 'dotnet test --filter "Category=Integration"' : '',
       e2e: /Playwright|Selenium/.test(txt) ? 'dotnet test --filter "Category=E2E"' : '',
-      unitOne: 'dotnet test --filter "FullyQualifiedName~<nombre>"',
+      unitOne: 'dotnet test --filter "FullyQualifiedName~<name>"',
       start: fw === 'ASP.NET Core' ? 'dotnet run --project <Proyecto.Api>' : '',
     },
     tests: firstDir(dir, ['tests', 'test']) || '',
@@ -215,7 +216,7 @@ function detectRuby(dir) {
       unit: rspec ? 'bundle exec rspec spec/models spec/services' : 'bin/rails test',
       integration: rspec ? 'bundle exec rspec spec/requests' : rails ? 'bin/rails test test/integration' : '',
       e2e: rspec ? (/capybara/.test(txt) ? 'bundle exec rspec spec/system' : '') : rails ? 'bin/rails test:system' : '',
-      unitOne: rspec ? 'bundle exec rspec <archivo>:<linea>' : 'bin/rails test <archivo>:<linea>', start: rails ? 'bin/rails server' : '',
+      unitOne: rspec ? 'bundle exec rspec <file>:<line>' : 'bin/rails test <file>:<line>', start: rails ? 'bin/rails server' : '',
     },
     tests: firstDir(dir, ['spec', 'test']) || '',
   };
@@ -230,7 +231,7 @@ function detectDart(dir) {
     commands: {
       install: `${t} pub get`, build: flutter ? 'flutter build apk' : 'dart compile exe bin/main.dart', lint: `${t} analyze`,
       unit: `${t} test`, integration: flutter && exists(dir, 'integration_test') ? 'flutter test integration_test' : '', e2e: '',
-      unitOne: `${t} test <archivo> --name "<nombre>"`, start: flutter ? 'flutter run' : 'dart run',
+      unitOne: `${t} test <file> --name "<name>"`, start: flutter ? 'flutter run' : 'dart run',
     },
     tests: 'test',
   };
@@ -244,16 +245,16 @@ function detectRust(dir) {
     language: 'Rust', framework: fw, version: '', area: /leptos|yew|dioxus/.test(txt) ? 'frontend' : 'backend',
     commands: {
       install: 'cargo fetch', build: 'cargo build', lint: 'cargo clippy -- -D warnings',
-      unit: 'cargo test --lib', integration: 'cargo test --test "*"', e2e: '', unitOne: 'cargo test <nombre>', start: 'cargo run',
+      unit: 'cargo test --lib', integration: 'cargo test --test "*"', e2e: '', unitOne: 'cargo test <name>', start: 'cargo run',
     },
     tests: exists(dir, 'tests') ? 'tests' : '',
   };
 }
 
-// Sitios estáticos o plantillas sin manifiesto.
+// Static sites or templates without a manifest.
 function detectStatic(dir) {
   if (!exists(dir, 'index.html')) return null;
-  return { language: 'HTML/CSS/JS', framework: 'estático', version: '', area: 'frontend', commands: { install: '', build: '', lint: '', unit: '', integration: '', e2e: '', unitOne: '', start: '' }, tests: '' };
+  return { language: 'HTML/CSS/JS', framework: 'static', version: '', area: 'frontend', commands: { install: '', build: '', lint: '', unit: '', integration: '', e2e: '', unitOne: '', start: '' }, tests: '' };
 }
 
 function countFiles(d, re, depth = 0) {
@@ -265,10 +266,10 @@ function countFiles(d, re, depth = 0) {
   return n;
 }
 
-// Carpeta del frontend JS cuando vive dentro de un backend (Laravel, Rails, Django…).
+// Folder of the JS frontend when it lives inside a backend (Laravel, Rails, Django…).
 const EMBEDDED_FRONT = ['resources/js', 'app/javascript', 'app/frontend', 'frontend', 'assets/js', 'static/src', 'src'];
 
-// ---------- Recorrido ----------
+// ---------- Walk ----------
 const modules = [];
 (function walk(dir, depth) {
   let node = detectNode(dir);
@@ -277,8 +278,8 @@ const modules = [];
   const found = [detectPhp(dir, js), detectPython(dir), detectDotnet(dir), detectJava(dir), detectGo(dir),
     detectRuby(dir), detectDart(dir), detectRust(dir)].filter(Boolean);
   if (node && !node.tooling && found.length) {
-    // package.json junto a un backend de otro lenguaje: si lleva un framework de UI es el frontend embebido
-    // (en su subcarpeta); si no, solo es tooling (Vite, Tailwind) y se suma al build del backend.
+    // package.json next to a backend in another language: with a UI framework it's the embedded frontend
+    // (in its subfolder); otherwise it's just tooling (Vite, Tailwind) and joins the backend build.
     if (['frontend', 'fullstack'].includes(node.area)) {
       node.area = 'frontend';
       node.sub = EMBEDDED_FRONT.find((d) => exists(dir, d)) || '';
@@ -292,19 +293,19 @@ const modules = [];
     const { sub, ...rest } = m;
     modules.push({ ...rest, path: sub ? (rel === '.' ? sub : `${rel}/${sub}`) : rel, cwd: rel });
   }
-  // Si esta carpeta ya es un proyecto .NET/Java/etc., sus subcarpetas son parte de él (salvo que tengan otro lenguaje).
+  // If this folder is already a .NET/Java/etc. project, its subfolders belong to it (unless they use another language).
   if (depth >= MAX_DEPTH) return;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.isDirectory() && !IGNORE.has(e.name) && !e.name.startsWith('.')) walk(path.join(dir, e.name), depth + 1);
   }
 })(root, 0);
 
-// Quita duplicados: un subproyecto del mismo lenguaje dentro de otro (p. ej. los .csproj de una solución,
-// o los módulos de Maven) se considera parte del padre.
+// Removes duplicates: a same-language subproject inside another (e.g. the .csproj files of a solution,
+// or Maven modules) counts as part of the parent.
 const kept = modules.filter((m) => !modules.some((p) => p !== m && p.language === m.language
   && (p.cwd === '.' ? m.cwd !== '.' : m.cwd.startsWith(p.cwd + '/'))));
 
-// Nombres de área únicos: backend, frontend… y si hay dos del mismo tipo, backend-api, backend-worker…
+// Unique area names: backend, frontend… and with two of the same kind, backend-api, backend-worker…
 const areas = {};
 for (const m of kept) {
   let name = m.area;
@@ -317,12 +318,12 @@ const type = kinds.has('fullstack') || (kinds.has('frontend') && kinds.has('back
   : kinds.size === 1 ? [...kinds][0] : kinds.size ? [...kinds].join('+') : 'desconocido';
 const stack = { type, detected: new Date().toISOString().slice(0, 10), areas };
 
-// ---------- Salida ----------
+// ---------- Output ----------
 if (args.write) {
   const r = findRoot(root);
-  if (!r) die('no hay .jelt-sl/config.json: ejecuta primero jelt.mjs init');
+  if (!r) die('no .jelt-sl/config.json: run jelt.mjs init first');
   const cfg = loadConfig(r);
-  // Conserva lo que el usuario haya ajustado a mano (comandos o rutas) en áreas que siguen existiendo.
+  // Keeps whatever the user adjusted by hand (commands or paths) in areas that still exist.
   for (const [name, a] of Object.entries(cfg.stack?.areas || {})) {
     if (areas[name] && a.manual) areas[name] = a;
   }
@@ -350,12 +351,12 @@ if (args['claude-md']) {
   process.exit(0);
 }
 
-console.log(`Tipo de proyecto: ${type}`);
-if (!Object.keys(areas).length) console.log('No se reconoció ningún stack. Rellena CLAUDE.md a mano.');
+console.log(`Project type: ${type}`);
+if (!Object.keys(areas).length) console.log('No stack recognized. Fill in CLAUDE.md by hand.');
 for (const [n, a] of Object.entries(areas)) {
   console.log(`\n[${n}] ${a.path} — ${a.language} · ${a.framework}${a.version ? ' ' + a.version : ''}`);
   for (const [k, v] of Object.entries(a.commands)) if (v) console.log(`  ${k.padEnd(12)} ${v}`);
   const missing = ['unit', 'integration', 'e2e'].filter((k) => !a.commands[k]);
-  if (missing.length) console.log(`  ⚠ sin detectar: ${missing.join(', ')} (ver references/stacks.md)`);
+  if (missing.length) console.log(`  ⚠ not detected: ${missing.join(', ')} (see references/stacks.md)`);
 }
-if (args.write) console.log('\n✔ Guardado en .jelt-sl/config.json → stack');
+if (args.write) console.log('\n✔ Saved to .jelt-sl/config.json → stack');

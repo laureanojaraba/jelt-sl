@@ -6,8 +6,8 @@ updated: {{date}}
 ---
 # Personas — {{title}}
 
-## <Nombre de la persona>
-- **Rol / contexto:**
-- **Objetivos:**
-- **Frustraciones:**
-- **Cómo usa el producto:**
+## <Persona name>
+- **Role / context:**
+- **Goals:**
+- **Frustrations:**
+- **How they use the product:**

@@ -47,7 +47,7 @@
 
 | Command | What it does |
 |---|---|
-| `/refinar <idea>` | Turn a loose idea into a clear request ([template](PROMPT-TEMPLATE.md)) |
+| `/refine <idea>` | Turn a loose idea into a clear request ([template](PROMPT-TEMPLATE.md)) |
 | `/jelt-sl` | Project status and next step |
 | `/jelt-sl init` | Enable the skill in a project (once) |
 | `/jelt-sl audit` | Analyze an existing project |

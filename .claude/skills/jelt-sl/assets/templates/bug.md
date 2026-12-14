@@ -9,23 +9,23 @@ updated: {{date}}
 ---
 # {{id}} — {{title}}
 
-## Pasos para reproducir
+## Steps to reproduce
 1. 
-## Resultado esperado
+## Expected result
 
-## Resultado actual
+## Actual result
 
-## Entorno
-<!-- Versión, navegador/dispositivo, datos usados. -->
+## Environment
+<!-- Version, browser/device, data used. -->
 
-## Causa raíz
-<!-- Se rellena al corregir: archivo:línea y por qué ocurría. -->
+## Root cause
+<!-- Filled in when fixing: file:line and why it happened. -->
 
-## Corrección
-- Test de regresión: <archivo › nombre>
-- Verify: <comando que lo comprueba>
+## Fix
+- Regression test: <file › name>
+- Verify: <command that checks it>
 
-## Historial
-| Fecha | Cambio | Origen |
+## History
+| Date | Change | Origin |
 |---|---|---|
-| {{date}} | Creación | — |
+| {{date}} | Created | — |

@@ -151,7 +151,7 @@ Without Jira everything works locally. With Jira, the BA reviews and approves fr
 | Problem | Fix |
 |---|---|
 | `/ba`, `/dev`, `/qa` don't show up | Restart VS Code. Check that `.claude/skills/ba/SKILL.md` exists in your project (or in `~/.claude/`) |
-| "no se encontró .jelt-sl/config.json" (config not found) | Run `/jelt-sl init` in that project |
+| ".jelt-sl/config.json not found" | Run `/jelt-sl init` in that project |
 | `node: command not found` | Install Node.js 18+ (only needed by the skill) |
 | Wrong test commands | Fix them in `CLAUDE.md` (Commands section) or ask: "fix the backend unit test command" |
 | Claude won't build a story that isn't approved | That's a safeguard: run `/ba approve` first |

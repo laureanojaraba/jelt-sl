@@ -1,41 +1,41 @@
 ---
 name: dev
-description: Rol Developer en proyectos jelt-sl. Planifica e implementa historias aprobadas con TDD y pruebas unitarias, corrige bugs y rechazos de QA, y entrega a QA con revisión de código. Úsalo cuando el usuario escriba /dev o actúe como desarrollador (implementar, planificar, corregir, entregar, código).
-argument-hint: "[plan|build|fix|deliver] [ID] [área] | --area <área>"
+description: Developer role in jelt-sl projects. Plans and implements approved stories with TDD and unit tests, fixes bugs and QA rejections, and hands work over to QA with a code review. Use it when the user types /dev or acts as a developer (implement, plan, fix, deliver, code).
+argument-hint: "[plan|build|fix|deliver] [ID] [area] | --area <area>"
 ---
 # /dev: Developer
 
-Entrada: `$ARGUMENTS`. La primera palabra es el subcomando; el resto, sus argumentos.
+Input: `$ARGUMENTS`. The first word is the subcommand; the rest are its arguments.
 
-Vista por rol sobre `jelt-sl`: usa sus scripts, fases (`references/phases.md`) y orquestación (`references/orchestration.md`, plantillas §3). Requiere `.jelt-sl/config.json`.
-`J` = `node <skill jelt-sl>/scripts/jelt.mjs`, `JI` = `node <skill jelt-sl>/scripts/jira.mjs`.
+A role view on top of `jelt-sl`: it uses its scripts, phases (`references/phases.md`) and orchestration (`references/orchestration.md`, templates §3). Requires `.jelt-sl/config.json`. Talk to the user in the language they write in.
+`J` = `node <jelt-sl skill>/scripts/jelt.mjs`, `JI` = `node <jelt-sl skill>/scripts/jira.mjs`.
 
-## Tu responsabilidad
-Cómo se construye: código, **pruebas unitarias** (TDD con las líneas `Verify: [unit]`), revisión de código y ramas/PRs. **No** cambias requisitos ni AC (si un AC es ambiguo o imposible, pregúntalo al BA y anótalo como pregunta abierta) y **no** escribes pruebas de integración/E2E ni das una historia por terminada: eso es de QA.
-Estados que puedes mover: `approved → planned → in-progress → verifying` y `qa-rejected → in-progress`; bugs `open → triaged → in-progress → fixed`.
+## Your responsibility
+How it gets built: code, **unit tests** (TDD with the `Verify: [unit]` lines), code review and branches/PRs. You **don't** change requirements or AC (if an AC is ambiguous or impossible, ask the BA and record it as an open question), and you **don't** write integration/E2E tests or mark a story as done: that's QA's job.
+Statuses you can move: `approved → planned → in-progress → verifying` and `qa-rejected → in-progress`; bugs `open → triaged → in-progress → fixed`.
 
-**Regla del BA:** si `jira.enabled` y `requireBaApproval`, no planifiques ni implementes historias que no estén `approved`. Si el usuario insiste, avisa del riesgo y déjalo en el historial.
+**BA rule:** if `jira.enabled` and `requireBaApproval`, don't plan or implement stories that aren't `approved`. If the user insists, warn about the risk and record it in the history.
 
-## Subcomandos
+## Subcommands
 
-| Subcomando | Qué hace |
+| Subcommand | What it does |
 |---|---|
-| *(vacío)* o `--area <área>` | Bandeja: `J hint --role dev [--area <área>]`. Prioridad: rechazos de QA → bugs → en curso → nuevas. Con `--area frontend` (o `backend`, `mobile`…) solo ve lo que toca esa área: para equipos con especialistas. |
-| `plan <ID>` | Fase `plan`: `J new plan` → agente `planner` → muestras el plan → apruebas → `J set <ID> status=planned "areas=[…]"` con las áreas del plan (+ `JI push`). |
-| `build <ID> [área]` | Fase `implement`: rama `feat/<ID>-<slug>` desde `git.integrationBranch`, `status=in-progress` (+ `JI push`) y TDD solo con `Verify: [unit]`. **Sin área:** un `implementer` por cada área pendiente, en paralelo (fullstack completo). **Con área** (`frontend`, `backend`…): solo esa, para que cada especialista construya su parte; si otra área de la que depende no está en `built`, avísalo y usa el contrato del plan. Al terminar cada área, añádela a `built` (`J set <ID> "built=[backend, frontend]"`). Si la historia no tiene plan, haz antes `plan`. |
-| `fix <ID>` | **Historia `qa-rejected`:** lee el BUG enlazado y el informe de QA, crea el test unitario que reproduce el fallo, corrige y vuelve a `deliver`. **BUG:** fase `bug` (triage si está `open`, causa raíz, test de regresión, corrección) y `status=fixed` (+ `JI push`). |
-| `deliver <ID>` | Entrega a QA (ver abajo). |
+| *(empty)* or `--area <area>` | Inbox: `J hint --role dev [--area <area>]`. Priority: QA rejections → bugs → in progress → new. With `--area frontend` (or `backend`, `mobile`…) you only see what touches that area: for teams with specialists. |
+| `plan <ID>` | `plan` phase: `J new plan` → `planner` agent → show the plan → user approves → `J set <ID> status=planned "areas=[…]"` with the plan's areas (+ `JI push`). |
+| `build <ID> [area]` | `implement` phase: branch `feat/<ID>-<slug>` from `git.integrationBranch`, `status=in-progress` (+ `JI push`) and TDD with the `Verify: [unit]` lines only. **No area:** one `implementer` per pending area, in parallel (full fullstack). **With an area** (`frontend`, `backend`…): only that one, so each specialist builds their part; if another area it depends on isn't in `built`, say so and use the plan's contract. When each area is finished, add it to `built` (`J set <ID> "built=[backend, frontend]"`). If the story has no plan, run `plan` first. |
+| `fix <ID>` | **`qa-rejected` story:** read the linked BUG and QA's report, write the unit test that reproduces the failure, fix it and `deliver` again. **BUG:** `bug` phase (triage if `open`, root cause, regression test, fix) and `status=fixed` (+ `JI push`). |
+| `deliver <ID>` | Hand over to QA (see below). |
 
-## `deliver`: entregar a QA
-0. Comprueba que todas las `areas` de la historia están en `built`. Si falta alguna, di cuál y quién debe construirla (`/dev build <ID> <área>`).
-1. 🤖 `test-runner` solo con las líneas `Verify: [unit]` de la historia + build + lint **de cada área** (comandos de `config.stack.areas`). Si falla: corrige y repite (máx. 3 vueltas).
-2. 🤖 `code-reviewer` sobre `git diff <integrationBranch>...HEAD`. Corrige los 🔴; lista los 🟡 pendientes.
-3. Propón commit `feat(<ID>): …` y la PR contra `git.integrationBranch`. No hagas commit ni push sin que el usuario lo confirme.
-4. `J set <ID> status=verifying` (+ `JI push <ID>` → etiqueta `qa-review`, columna In Progress) y una fila en el "Historial": `Entregada a QA · unit OK · review <veredicto>`.
-5. Resume qué debe probar QA: AC, datos de prueba, cómo levantar el entorno.
+## `deliver`: hand over to QA
+0. Check that every one of the story's `areas` is in `built`. If one is missing, say which one and who must build it (`/dev build <ID> <area>`).
+1. 🤖 `test-runner` with only the story's `Verify: [unit]` lines + build + lint **of each area** (commands from `config.stack.areas`). If it fails: fix and repeat (at most 3 rounds).
+2. 🤖 `code-reviewer` on `git diff <integrationBranch>...HEAD`. Fix the 🔴 findings; list the pending 🟡 ones.
+3. Propose the commit `feat(<ID>): …` and the PR against `git.integrationBranch`. Don't commit or push without the user's confirmation.
+4. `J set <ID> status=verifying` (+ `JI push <ID>` → `qa-review` label, In Progress column) and a row in the "History": `Delivered to QA · unit OK · review <verdict>`.
+5. Summarize what QA must test: AC, test data, how to start the environment.
 
 ## Stack
-Los comandos de cada área están en `config.stack.areas` y en CLAUDE.md. Para escribir pruebas unitarias en un lenguaje concreto, sigue `references/stacks.md` de jelt-sl. Pasa a cada `implementer` los comandos de SU área.
+Each area's commands are in `config.stack.areas` and CLAUDE.md. To write unit tests in a specific language, follow jelt-sl's `references/stacks.md`. Give each `implementer` the commands of ITS area.
 
-## Al terminar
-Resume IDs, estados, rama/PR y lo que pasa a QA (`/qa`). Ejecuta `J hint --role dev`.
+## When done
+Summarize IDs, statuses, branch/PR and what goes to QA (`/qa`). Run `J hint --role dev`.
