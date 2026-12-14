@@ -84,9 +84,24 @@ If you can't access the repository, Claude can't run the automated tests on your
 
 1. **Test by hand** in the shared test environment (staging), using the story's acceptance criteria as your checklist. Ask the team for the link.
 2. **Report bugs in Jira:** create a **Bug** ticket with the steps, expected vs. actual, the device, and the label **`jelt-new`**. If the team set up the automatic sync, it reaches them within the hour.
-3. **Pass or fail a story:** for now, comment the result on the Jira ticket (for example "QA OK, AC1–AC4" or "QA FAIL: AC3 …") and tell a developer or QA lead with repository access. They record it with `/qa approve` or `/qa reject`, writing your name and result.
+3. **Pass or fail in Jira.** Tickets waiting for you have the **`qa-review`** label and a comment *"Ready for QA"*. When you finish testing, write a comment that starts with:
 
-The automated integration and E2E tests then have to be run by someone with access, usually in CI (the tests that run on every pull request).
+   | Comment | What happens |
+   |---|---|
+   | `/pass` | ✅ The story is done (or the bug is confirmed fixed) |
+   | `/fail <what fails>` | ❌ It goes back to Dev. For a story, a bug is created automatically with your text |
+
+   Example:
+   ```
+   /fail AC3: an expired discount is still applied. Invoice shows €90, expected €100. Tested on Chrome, staging.
+   ```
+   Be as precise as in a bug report: the developer only sees your text. Changed your mind? Write a new `/pass` or `/fail`: the last one counts.
+
+   When the sync runs (every hour with the automatic sync) you'll see a reply *"(jelt-sl) QA result recorded…"*. That confirms it was received.
+
+Tip: save a Jira filter called "Waiting for QA" with `labels = qa-review`.
+
+The automated integration and E2E tests still have to be run by someone with access, usually in CI (the tests that run on every pull request).
 
 ---
 

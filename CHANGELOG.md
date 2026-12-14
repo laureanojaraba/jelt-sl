@@ -13,6 +13,10 @@
 - `jira.mjs import --only-label <label>`: imports only the issues with that label.
 - Scheduled sync: `templates/github/jelt-sync.yml` (GitHub Actions, hourly) pulls from Jira and opens or updates a pull request. Install it with `install.sh <project> --with-sync` (`-WithSync` on Windows).
 
+### QA working only in Jira
+- QA comments `/pass` or `/fail <what fails>` (also `/pasa`, `/falla`) on tickets with `qa-review`. `pull` applies it: story → `done` or `qa-rejected` with a new linked BUG; bug → `verified` or back to `in-progress`. One acknowledgement comment, and idempotent (safe from CI).
+- `push` posts "Ready for QA" when an item enters QA; fixed bugs now get the `qa-review` label too.
+
 ### Docs
 - Guides by role in `docs/roles/`: BA-PO (no code or GitHub needed, Jira-only or with Claude), QA (including working without repository access) and DEV.
 

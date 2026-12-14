@@ -55,7 +55,7 @@
 | `/jelt-sl audit` | Analyze an existing project |
 | `/review` | Quick review of the current changes |
 
-## BA in Jira (no Claude needed)
+## BA in Jira (no Claude or GitHub needed)
 
 | In Jira | Effect |
 |---|---|
@@ -63,6 +63,13 @@
 | Comment `/changes <what to change>` | Sends it back with feedback |
 | New ticket + label `jelt-new` | Brings new work in (epic, story or bug) |
 | New Task + label `change-request` | Asks for a change to something approved |
+
+## QA in Jira (no repository needed)
+
+| In Jira, on a ticket with `qa-review` | Effect |
+|---|---|
+| Comment `/pass` | Story done / bug confirmed fixed |
+| Comment `/fail <what fails>` | Back to Dev (a bug is created for stories) |
 
 ## The flow in one line
 

@@ -35,5 +35,8 @@ Statuses you can move: `verifying → done` or `verifying → qa-rejected`; bugs
    - AC that can't be verified → an open question for the BA in the story.
    The user confirms the final decision to approve or reject.
 
+## QA working only in Jira
+QA without repository access can comment `/pass` or `/fail <reason>` on tickets with `qa-review`. `jira.mjs pull` (`/ba sync`, `/jelt-sl ba-sync` or the scheduled sync) applies it: see jelt-sl's `references/jira.md` §3b. A failed story gets its BUG automatically.
+
 ## When done
 Summarize results per AC, bugs created and statuses. Run `J hint --role qa`.

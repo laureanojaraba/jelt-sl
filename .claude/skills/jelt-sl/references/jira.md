@@ -1,7 +1,7 @@
 # Jira integration
 
 ## Contents
-1. Setup · 2. How each artifact is represented · 3. Guide for the BA · 4. Feedback loop · 4b. Board columns · 4c. Scheduled sync · 5. Common errors
+1. Setup · 2. How each artifact is represented · 3. Guide for the BA · 3b. QA in Jira · 4. Feedback loop · 4b. Board columns · 4c. Scheduled sync · 5. Common errors
 
 ## 1. Setup
 
@@ -58,6 +58,18 @@ Story points are sent to the "Story point estimate" (or "Story Points") field; i
 Labels are used instead of statuses because they work without touching the Jira workflow, which on the Free plan requires manual setup. If the user prefers "BA Review" or "Changes Requested" columns on the board, they can create them and keep using the labels as the sync signal.
 
 **Local approval:** if the BA can't access Jira, they can approve locally (`/ba approve <ID> --local`). The story gets `approval: local`; the next `push` posts "Approved locally by …" on the ticket once and sets `approval: local-synced`.
+
+## 3b. QA in Jira
+
+For QA without repository access. When a story becomes `verifying` (or a bug `fixed`), `push` adds `qa-review` and posts `[jelt-sl] Ready for QA. Reply with a comment: /pass or /fail <what fails>`. That comment starts the QA round.
+
+`pull` reads the last `/pass` or `/fail` of the round (also `/pasa`, `/falla`), only while the local item is still waiting for QA:
+- `/pass`: story → `done`, bug → `verified`.
+- `/fail <reason>`: story → `qa-rejected` plus a new `BUG` linked to it (severity high, QA's text as the actual result); bug → `in-progress`, no new bug.
+- A row in "History" with the author, and one acknowledgement comment `(jelt-sl) QA result recorded…`. It doesn't start with `[jelt-sl]`, so it doesn't open a new round.
+- The JSON result has `qaPassed` and `qaFailed`. Jira labels are corrected by the next `push`, from the new local status: run `push` for those items (and the new BUG) after `pull`.
+
+Running `pull` again, or from CI before the PR is merged, gives the same result: same BUG ID, no second acknowledgement. This doesn't replace automated integration/E2E tests: tell the user when an item passed in Jira but its `[integration]`/`[e2e]` Verify lines were never run.
 
 ## 4. Feedback loop
 

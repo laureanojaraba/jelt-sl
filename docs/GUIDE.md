@@ -147,13 +147,15 @@ Without Jira everything works locally. With Jira, the BA reviews and approves fr
 
 **The BA in Jira:** tickets waiting for review have the `ba-review` label. To approve, comment `/approve`. To send back, comment `/changes <what to change>`. Don't edit the ticket description: it gets overwritten.
 
+**QA in Jira:** tickets ready for testing have the `qa-review` label. QA comments `/pass` or `/fail <what fails>`, so QA without access to the repository can still sign off (see the [QA guide](roles/QA.md#working-without-github)).
+
 **The BA asks for new work in Jira:** they create the ticket as usual and add the label `jelt-new`. It comes in as a `draft` story (or epic or bug) on the next sync.
 
 **Jira unavailable?** `/ba approve HU-001 --local` approves locally, and the next `/ba sync` pushes it to Jira.
 
 ### Scheduled Jira sync
 
-With it, the BA can work **only in Jira** and nobody has to remember to sync. A GitHub Action runs every hour: it applies approvals, brings in the tickets labeled `jelt-new`, and opens (or updates) a pull request with the changes for a developer to review and merge. Send-backs and new change requests are listed in `jelt/jira-inbox.md`; a developer turns them into change requests with `/jelt-sl ba-sync`.
+With it, the BA and QA can work **only in Jira** and nobody has to remember to sync. A GitHub Action runs every hour: it applies BA approvals and QA results, brings in the tickets labeled `jelt-new`, and opens (or updates) a pull request with the changes for a developer to review and merge. Send-backs and new change requests are listed in `jelt/jira-inbox.md`; a developer turns them into change requests with `/jelt-sl ba-sync`.
 
 Setup, once per project (needs GitHub; on GitLab or others, run the same commands in your CI):
 1. Install with the flag: `bash jelt-sl/install.sh /path/to/your-project --with-sync`. This adds `.github/workflows/jelt-sync.yml`. The skill must be installed in the project (not with `--user`) and committed.

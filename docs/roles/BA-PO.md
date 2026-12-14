@@ -59,6 +59,7 @@ Tips:
 | `ba-changes` | You sent it back | Wait; it comes back with your changes |
 | `in-rework` | The team is applying your changes | Wait |
 | `qa-review` | Built, QA is testing it | Nothing |
+| `qa-rejected` | QA found a problem; back with Dev | Nothing |
 | `jelt-sl` | Managed by the team's tool | Don't remove it |
 
 Tip: save a Jira filter called "Waiting for me" with `labels = ba-review`.

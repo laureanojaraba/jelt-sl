@@ -4,6 +4,8 @@
 //   ack <KEY> --cr <CR-xxx> | transition <ID|KEY> "<status>" | comment <ID|KEY> "<text>"
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   TYPES, die, requireRoot, loadConfig, loadEnv, loadState, saveState, listArtifacts, findArtifact,
   writeArtifact, stringifyFrontmatter, nextId, slugify, docsPath, hash, today, parseArgs, dirOf,
@@ -20,6 +22,12 @@ const COLUMN_BY_STATUS = {
 // BA commands in comments (English or Spanish). Jira may add leading spaces or wrap them in formatting.
 const APPROVE_RE = /^\W*\/(aprobar|aprobado|approve|approved)\b/i;
 const CHANGES_RE = /^\W*\/(cambios|changes)\b\s*([\s\S]*)$/i;
+// QA commands in comments, for QA without repository access: /pass, /fail <reason> (also /pasa, /falla).
+const PASS_RE = /^\W*\/(pass|passed|qa-pass|pasa)(?![\w-])/i;
+const FAIL_RE = /^\W*\/(fail|failed|qa-fail|falla)(?![\w-])\s*([\s\S]*)$/i;
+// Acknowledgement of a QA command. It doesn't start with MARKER on purpose: it must not start a new round.
+const QA_ACK = '(jelt-sl)';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
@@ -82,10 +90,15 @@ function wantedLabels(a) {
   if (a.data.status === 'ba-review') labels.push(L.review);
   if (a.data.status === 'changes-requested') labels.push(L.changes);
   if (['approved', 'planned', 'in-progress', 'verifying', 'qa-rejected', 'done'].includes(a.data.status)) labels.push(L.approved);
-  if (a.data.status === 'verifying') labels.push(L.qa || 'qa-review');
+  if (inQa(a)) labels.push(L.qa || 'qa-review');
   if (a.data.status === 'qa-rejected') labels.push(L.qaRejected || 'qa-rejected');
   for (const ar of areasOf(a)) labels.push(`area-${ar}`);
   return labels;
+}
+
+// Waiting for QA: a delivered story, or a fixed bug to confirm.
+function inQa(a) {
+  return a.data.status === 'verifying' || (a.type === 'bug' && a.data.status === 'fixed');
 }
 
 // Fields that push sends to Jira and their hash (to detect local changes).
@@ -140,6 +153,7 @@ async function push() {
     if (enteringReview) a.data.status = 'ba-review';
     const { summary, description, extra, h } = remoteFields(a, pointsField);
 
+    let hadQa = false;
     if (!a.data.jira) {
       const fields = {
         project: { key: cfg.jira.projectKey },
@@ -171,6 +185,7 @@ async function push() {
       console.log(`+ ${a.id} -> ${created.key} created`);
     } else if (a.data.jira_hash !== h) {
       const issue = await api('GET', `/rest/api/2/issue/${a.data.jira}?fields=labels`);
+      hadQa = issue.fields.labels.includes(L.qa);
       const keep = issue.fields.labels.filter((l) => ![L.review, L.approved, L.changes, L.rework, L.qa, L.qaRejected].includes(l) && !l.startsWith('area-'));
       const labels = [...new Set([...keep, ...wantedLabels(a)])];
       await api('PUT', `/rest/api/2/issue/${a.data.jira}`, { fields: { summary, description, labels, ...extra } });
@@ -186,6 +201,12 @@ async function push() {
     if (enteringReview) {
       await api('POST', `/rest/api/2/issue/${a.data.jira}/comment`, {
         body: `${MARKER} Sent for review. Reply with a comment: */approve* or */changes <what to change>*.`,
+      });
+    }
+    // Marks the start of each QA round: QA commands (/pass, /fail) are read from here on.
+    if (inQa(a) && !hadQa) {
+      await api('POST', `/rest/api/2/issue/${a.data.jira}/comment`, {
+        body: `${MARKER} Ready for QA. Reply with a comment: */pass* or */fail <what fails>*.`,
       });
     }
     await syncLocalApproval(a);
@@ -259,13 +280,18 @@ async function pull() {
   const state = loadState(root);
   const local = listArtifacts(root, cfg);
   const byKey = Object.fromEntries(local.filter((a) => a.data.jira).map((a) => [a.data.jira, a]));
-  const jql = `project = ${cfg.jira.projectKey} AND labels in ("${L.review}", "${L.approved}", "${L.changes}", "${L.cr}") ORDER BY key`;
+  const jql = `project = ${cfg.jira.projectKey} AND labels in ("${L.review}", "${L.approved}", "${L.changes}", "${L.cr}", "${L.qa}") ORDER BY key`;
   const issues = await searchAll(jql, ['summary', 'labels', 'status']);
 
-  const result = { approved: [], changes: [], newCRs: [], since: state.lastPull || null };
+  const result = { approved: [], changes: [], newCRs: [], qaPassed: [], qaFailed: [], since: state.lastPull || null };
   for (const it of issues) {
     let labels = it.fields.labels;
     const a = byKey[it.key];
+
+    if (labels.includes(L.qa) && a && inQa(a)) {
+      await pullQa(it.key, a, result);
+      continue;
+    }
 
     if (labels.includes(L.review)) {
       const full = await api('GET', `/rest/api/2/issue/${it.key}?fields=comment`);
@@ -318,6 +344,77 @@ async function pull() {
   saveState(root, state);
   if (args.inbox) writeInbox(String(args.inbox), result);
   console.log(JSON.stringify(result, null, 2));
+}
+
+// QA result given in Jira (/pass or /fail). Only acts while the local item is still waiting for QA, so
+// running it again (or from CI before the PR is merged) gives the same result. Jira labels are fixed by the
+// next push, from the new local status.
+async function pullQa(key, a, result) {
+  const full = await api('GET', `/rest/api/2/issue/${key}?fields=comment`);
+  const round = roundComments(full.fields.comment.comments);
+  let at = -1;
+  round.forEach((c, i) => { if (PASS_RE.test(c.body) || FAIL_RE.test(c.body)) at = i; });
+  if (at === -1) return;
+  const cmd = round[at];
+  const acked = round.slice(at + 1).some((c) => c.body.startsWith(QA_ACK));
+  const ack = async (text) => {
+    if (!acked) await api('POST', `/rest/api/2/issue/${key}/comment`, { body: `${QA_ACK} ${text}` });
+  };
+
+  if (PASS_RE.test(cmd.body)) {
+    const status = a.type === 'bug' ? 'verified' : 'done';
+    addHistory(a, `QA OK (in Jira) → ${status}`, `${cmd.author} · ${key}`);
+    setLocalStatus(a, status);
+    await ack(`QA result recorded: passed (${cmd.author}). ✔`);
+    result.qaPassed.push({ key, id: a.id, by: cmd.author });
+    return;
+  }
+
+  const reason = cmd.body.replace(FAIL_RE, (_, __, rest) => rest.replace(/\}\}\s*$/, '').trim()) || 'No details given in Jira.';
+  if (a.type === 'bug') {
+    // A fixed bug that still fails goes back to Dev; no new bug.
+    addHistory(a, `QA: still fails (in Jira): ${oneLine(reason)}`, `${cmd.author} · ${key}`);
+    setLocalStatus(a, 'in-progress');
+    await ack(`QA result recorded: still fails (${cmd.author}). Back to Dev.`);
+    result.qaFailed.push({ key, id: a.id, by: cmd.author, reason });
+    return;
+  }
+  const bug = createQaBug(a, reason, cmd.author, key);
+  addHistory(a, `QA rejected (in Jira) → ${bug}`, `${cmd.author} · ${key}`);
+  setLocalStatus(a, 'qa-rejected');
+  await ack(`QA result recorded: rejected (${cmd.author}). Back to Dev with ${bug}.`);
+  result.qaFailed.push({ key, id: a.id, by: cmd.author, reason, bug });
+}
+
+function oneLine(s) {
+  return String(s || '').replace(/\s+/g, ' ').trim();
+}
+
+// Creates the BUG linked to a story rejected in Jira, with QA's text as the actual result.
+function createQaBug(story, reason, author, key) {
+  const title = `QA: ${oneLine(reason).slice(0, 70)}`;
+  const out = execFileSync(process.execPath, [path.join(HERE, 'jelt.mjs'), 'new', 'bug', title, '--story', story.id], { cwd: root, encoding: 'utf8' });
+  const id = out.trim().split(/\s+/)[0];
+  const bug = findArtifact(root, cfg, id);
+  bug.body = bug.body
+    .replace('## Steps to reproduce\n1. ', `## Steps to reproduce\n1. See the acceptance criteria of ${story.id}.`)
+    .replace('## Actual result\n', `## Actual result\n${reason}\n\n_Reported in Jira by ${author} on ${key}._\n`);
+  addHistory(bug, 'Rejected by QA in Jira', `${author} · ${key}`);
+  bug.data.severity = 'high';
+  writeArtifact(bug);
+  return id;
+}
+
+// Adds a row to the artifact's "History" table (if it has one). Doesn't write the file.
+function addHistory(a, change, origin) {
+  const lines = a.body.split('\n');
+  const h = lines.findIndex((l) => /^##\s+(History|Historial)\b/.test(l));
+  if (h === -1) return;
+  let end = h + 1;
+  while (end < lines.length && (lines[end].startsWith('|') || !lines[end].trim()) && !lines[end].startsWith('##')) end++;
+  while (end > h + 1 && !lines[end - 1].startsWith('|')) end--;
+  lines.splice(end, 0, `| ${today()} | ${change.replace(/\|/g, '/')} | ${origin.replace(/\|/g, '/')} |`);
+  a.body = lines.join('\n');
 }
 
 // --inbox <file>: for the scheduled sync (CI), where nobody reads the JSON. Writes what still needs a person
